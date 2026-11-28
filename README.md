@@ -154,6 +154,20 @@ API responses include `Server-Timing` and `X-Response-Time-Ms` headers. Applicat
 
 Interactive backend API documentation: [Swagger UI](http://localhost:3000/api-docs/) (available while the backend is running). The machine-readable OpenAPI document is available at [openapi.json](http://localhost:3000/api-docs.json). See the [API documentation guide](docs/api.md) for maintenance and authentication details.
 
+To start the full local stack with one command on macOS (PostgreSQL 17 from Homebrew, Redis from Homebrew, backend, and frontend):
+
+```bash
+./scripts/start-local.sh
+```
+
+The script reads `LOCAL_DATABASE_URL` from an untracked `~/.careerledger-env` file (for example `LOCAL_DATABASE_URL=postgresql://jobtracker:<password>@127.0.0.1:5433/jobtracker`), so the password stays out of the repository. It starts PostgreSQL on port `5433` using the data directory `~/.careerledger-pg`, starts Redis on `6379`, applies Prisma migrations, and starts the backend on `3000` and the frontend on `5173`. Services that are already running are reused. Logs are written to `~/.careerledger-logs`. The script runs the backend and frontend in the background and does not stop anything. To stop the stack, run:
+
+```bash
+kill $(lsof -tiTCP:3000 -sTCP:LISTEN) $(lsof -tiTCP:5173 -sTCP:LISTEN)
+pg_ctl -D ~/.careerledger-pg -m fast stop
+brew services stop redis
+```
+
 Run PostgreSQL through Docker and start the applications separately:
 
 ```bash
