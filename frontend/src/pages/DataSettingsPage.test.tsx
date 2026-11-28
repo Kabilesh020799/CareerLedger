@@ -6,6 +6,7 @@ import { AppProvider } from '../components/ui/AppProvider'
 import { useWorkspace } from '../contexts/WorkspaceContext'
 import { dataTransferService } from '../services/data-transfer.service'
 import { DataSettingsPage } from './DataSettingsPage'
+import { MemoryRouter } from 'react-router-dom'
 
 vi.mock('../contexts/WorkspaceContext', () => ({ useWorkspace: vi.fn() }))
 vi.mock('../services/data-transfer.service', () => ({ dataTransferService: { exportWorkspace: vi.fn(), importWorkspace: vi.fn() } }))
@@ -20,7 +21,7 @@ describe('DataSettingsPage', () => {
   it('reviews a valid backup before importing it', async () => {
     const user = userEvent.setup()
     vi.mocked(dataTransferService.importWorkspace).mockResolvedValue({ created: 2, skipped: 1, total: 3 })
-    render(<AppProvider><DataSettingsPage /></AppProvider>)
+    render(<AppProvider><MemoryRouter><DataSettingsPage /></MemoryRouter></AppProvider>)
 
     expect(screen.getByText('Choose JSON backup')).toBeVisible()
     expect(screen.getByText('No file selected')).toBeVisible()
@@ -41,7 +42,7 @@ describe('DataSettingsPage', () => {
 
   it('rejects an invalid backup before contacting the API', async () => {
     const user = userEvent.setup()
-    render(<AppProvider><DataSettingsPage /></AppProvider>)
+    render(<AppProvider><MemoryRouter><DataSettingsPage /></MemoryRouter></AppProvider>)
     await user.upload(screen.getByLabelText('Import JSON backup'), new File(['not json'], 'bad.json', { type: 'application/json' }))
     expect(await screen.findByText('This is not a valid CareerLedger backup.')).toBeInTheDocument()
     expect(dataTransferService.importWorkspace).not.toHaveBeenCalled()

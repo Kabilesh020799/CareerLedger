@@ -14,10 +14,10 @@ type PageHeaderProps = {
 /** Provides consistent hierarchy and responsive actions for top-level pages. */
 export function PageHeader({ title, description, eyebrow, action, children }: PageHeaderProps) {
   return (
-    <Flex align={{ base: 'stretch', sm: 'end' }} direction={{ base: 'column', sm: 'row' }} gap="5" justify="space-between">
+    <Flex align={{ base: 'stretch', sm: 'end' }} borderBottomWidth="3px" borderColor="border.emphasized" borderStyle="double" direction={{ base: 'column', sm: 'row' }} gap="5" justify="space-between" pb="4">
       <Stack gap="1.5" maxW="3xl">
-        {eyebrow && <Text color="brand.fg" fontSize="xs" fontWeight="bold" letterSpacing="0.08em" textTransform="uppercase">{eyebrow}</Text>}
-        <Heading as="h1" fontSize={{ base: '2xl', md: '3xl' }} letterSpacing="-0.025em">{title}</Heading>
+        {eyebrow && <Text color="fg.subtle" fontSize="xs" fontWeight="semibold" letterSpacing="0.08em" textTransform="uppercase">{eyebrow}</Text>}
+        <Heading as="h1" fontSize={{ base: '2xl', md: '3xl' }} fontWeight="medium" letterSpacing="-0.01em">{title}</Heading>
         <Text color="fg.muted" fontSize={{ base: 'sm', md: 'md' }}>{description}</Text>
       </Stack>
       <Box flexShrink="0">

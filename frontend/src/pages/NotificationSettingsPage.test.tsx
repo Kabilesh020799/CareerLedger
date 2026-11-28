@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { AppProvider } from '../components/ui/AppProvider'
 import { useBrowserPushSubscription, useNotificationSettings, useUpdateNotificationSettings } from '../hooks/useNotificationSettings'
 import { NotificationSettingsPage } from './NotificationSettingsPage'
+import { MemoryRouter } from 'react-router-dom'
 
 vi.mock('../hooks/useNotificationSettings', () => ({
   useNotificationSettings: vi.fn(), useUpdateNotificationSettings: vi.fn(), useBrowserPushSubscription: vi.fn(),
@@ -17,7 +18,7 @@ describe('NotificationSettingsPage', () => {
     vi.mocked(useUpdateNotificationSettings).mockReturnValue({ mutate, isPending: false, isError: false } as never)
     vi.mocked(useBrowserPushSubscription).mockReturnValue({ mutate: vi.fn(), isPending: false, isError: false } as never)
 
-    render(<AppProvider><NotificationSettingsPage /></AppProvider>)
+    render(<AppProvider><MemoryRouter><NotificationSettingsPage /></MemoryRouter></AppProvider>)
     await user.click(screen.getAllByRole('checkbox')[0])
 
     expect(mutate).toHaveBeenCalledWith({ emailEnabled: true, browserPushEnabled: false })

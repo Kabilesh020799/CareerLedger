@@ -77,8 +77,8 @@ export function ApplicationBoard({
             aria-label={`${label} applications`}
             bg={isDropTarget ? 'brand.subtle' : 'bg.muted'}
             borderColor={isDropTarget ? 'brand.emphasized' : 'transparent'}
-            borderRadius="xl"
-            borderWidth="2px"
+            borderRadius="card"
+            borderWidth="1px"
             flex="0 0 17rem"
             display={{ base: mobileStatus === status ? 'flex' : 'none', md: 'flex' }}
             gap="3"
@@ -96,9 +96,9 @@ export function ApplicationBoard({
           >
             <Flex align="center" justify="space-between" px="1">
               <Heading as="h3" size="sm">{label}</Heading>
-              <Badge colorPalette="brand" variant="subtle">
+              <Text aria-label={`${statusApplications.length} ${label.toLowerCase()}`} color="fg.muted" fontFamily="mono" fontSize="sm" fontVariantNumeric="tabular-nums">
                 {statusApplications.length}
-              </Badge>
+              </Text>
             </Flex>
 
             {statusApplications.length === 0 && (

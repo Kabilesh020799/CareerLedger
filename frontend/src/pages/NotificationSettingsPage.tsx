@@ -3,6 +3,7 @@ import { useBrowserPushSubscription, useNotificationSettings, useUpdateNotificat
 import { getApiErrorMessage } from '../utils/apiError'
 import { LoadingSkeleton } from '../components/ui/LoadingSkeleton'
 import { PageHeader } from '../components/ui/PageHeader'
+import { SettingsTabs } from '../components/ui/SettingsTabs'
 
 export function NotificationSettingsPage() {
   const settings = useNotificationSettings()
@@ -24,6 +25,7 @@ export function NotificationSettingsPage() {
 
   return <Stack gap="6">
     <PageHeader title="Notifications" description="Choose how CareerLedger alerts you when a reminder becomes due." eyebrow="Account" />
+    <SettingsTabs />
     {(update.isError || subscription.isError) && <Alert.Root status="error"><Alert.Indicator /><Alert.Title>{getApiErrorMessage(update.error ?? subscription.error, 'Unable to update notification delivery.')}</Alert.Title></Alert.Root>}
     <Stack gap="4">
       <ChannelCard title="Email reminders" description="Send due reminders to the email address on your account." available={value.emailAvailable} enabled={value.emailEnabled} loading={update.isPending} onToggle={toggleEmail} unavailable="An administrator must configure SMTP before email delivery can be enabled." />

@@ -59,7 +59,7 @@ Create an operational PostgreSQL backup with `./scripts/backup-database.sh`. Res
 - Receive accessible in-app confirmation after important create, update, status, reminder, tag, and synchronization actions.
 - Connect Gmail for manual or scheduled incremental metadata synchronization, deduplication, retryable background processing, and user-confirmed application updates. Manual synchronization is queued immediately and reports its background progress, preventing slow Gmail or optional LLM calls from holding the browser request open. Deterministic rules classify known recruitment messages, including company-only interest acknowledgements, and extract recognizable roles from subjects or snippets, with an optional validated LLM fallback for ambiguous messages that can also suggest the company and role. New applications created from Gmail reviews can include a résumé tag and private résumé upload.
 - Capture job postings from a clean light/dark Manifest V3 extension workflow, review or refresh extracted details, and preserve skills, experience requirements, salary, location, work mode, original URL, description, and capture date with revocable user-scoped access.
-- Switch between light and dark themes.
+- Switch between light and dark themes. Both use the ledger-paper look: warm backgrounds, serif headings, and monospaced figures for numbers.
 - Keep applications, Gmail data, resumes, reminders, and analytics scoped to the signed-in user.
 - Create a private account with a unique username and email, then enter the workspace immediately through an authenticated session.
 - Recover password accounts through expiring single-use email links, verify account email addresses, edit profile details, and permanently delete an account with reauthentication.

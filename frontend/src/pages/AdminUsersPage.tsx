@@ -25,7 +25,7 @@ export function AdminUsersPage() {
       {usersQuery.isError && <Alert.Root status="error"><Alert.Indicator /><Alert.Content><Alert.Title>Unable to load users</Alert.Title><Alert.Description>{getApiErrorMessage(usersQuery.error, 'Please try again.')}</Alert.Description></Alert.Content><Button ml="auto" variant="outline" onClick={() => usersQuery.refetch()}>Retry</Button></Alert.Root>}
 
       {usersQuery.data && <>
-        <SimpleGrid columns={{ base: 2, lg: 4 }} gap="4">
+        <SimpleGrid aria-label="Account totals" bg="bg.panel" borderColor="border" borderRadius="card" borderWidth="1px" columns={{ base: 2, lg: 4 }} gap="0" overflow="hidden" shadow="card">
           <Metric label="Total users" value={usersQuery.data.summary.totalUsers} />
           <Metric label="Verified emails" value={usersQuery.data.summary.verifiedUsers} />
           <Metric label="Password accounts" value={usersQuery.data.summary.passwordUsers} />
@@ -64,5 +64,5 @@ export function AdminUsersPage() {
 }
 
 function Metric({ label, value }: { label: string; value: number }) {
-  return <Stack bg="bg.panel" borderColor="border" borderRadius="xl" borderWidth="1px" gap="1" p="5"><Text color="fg.muted" fontSize="sm">{label}</Text><Text fontSize="3xl" fontWeight="bold">{value}</Text></Stack>
+  return <Stack borderColor="border" borderLeftWidth="1px" gap="1" p="5" _first={{ borderLeftWidth: 0 }}><Text color="fg.subtle" fontSize="xs" fontWeight="semibold" letterSpacing="0.08em" textTransform="uppercase">{label}</Text><Text fontFamily="mono" fontSize="3xl" fontVariantNumeric="tabular-nums" fontWeight="medium">{value}</Text></Stack>
 }

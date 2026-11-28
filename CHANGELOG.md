@@ -6,6 +6,18 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [3.35.0] - 2026-11-28
+
+### Changed
+
+- Redesign CareerLedger with a ledger-paper look: warm backgrounds, hairline rules, a double rule under page titles, serif page headings, and monospaced figures in light and dark themes.
+- Show the eight application statuses as text-labelled chips with their own colours.
+- Group the dashboard totals into one ruled strip and open application details with documents and reminders beside the timeline on wide screens.
+- Group Profile, Notifications, Team and Data under one settings tab strip.
+- Use the new section panels on the add and edit application form.
+- Show calendar items in ledger tints and set email sync review cards beside their form on wide screens.
+- Show the account totals on the admin page as one ruled strip.
+
 ## [3.34.2] - 2026-09-02
 
 ### Security

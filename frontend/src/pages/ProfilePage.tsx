@@ -4,6 +4,7 @@ import { useEffect } from 'react'
 import { useForm } from 'react-hook-form'
 import { useNavigate } from 'react-router-dom'
 import { PageHeader } from '../components/ui/PageHeader'
+import { SettingsTabs } from '../components/ui/SettingsTabs'
 import { LoadingSkeleton } from '../components/ui/LoadingSkeleton'
 import { useAccountProfile, useDeleteAccount, useResendEmailVerification, useUpdateProfile } from '../hooks/accountHooks'
 import { deleteAccountSchema, profileSchema, type DeleteAccountInput, type ProfileInput } from '../schemas/account.schema'
@@ -30,6 +31,7 @@ export function ProfilePage() {
 
   return <Stack gap="8">
     <PageHeader eyebrow="Settings" title="Profile" description="Manage your account identity, verification, and data." />
+    <SettingsTabs />
     {!profile.data.emailVerified && <Alert.Root status="warning" borderRadius="lg"><Alert.Indicator /><Alert.Content><Alert.Title>Email not verified</Alert.Title><Alert.Description>{resend.isSuccess ? 'A fresh verification link has been sent.' : profile.data.emailDeliveryAvailable ? 'Verify your email to keep account recovery available.' : 'Email delivery is not configured, so verification is currently unavailable.'}</Alert.Description></Alert.Content>{profile.data.emailDeliveryAvailable && <Button alignSelf="center" loading={resend.isPending} size="sm" variant="outline" onClick={() => resend.mutate(profile.data.email)}>Resend verification</Button>}</Alert.Root>}
     <SimpleGrid columns={{ base: 1, xl: 2 }} gap="6">
       <Stack bg="bg.panel" borderColor="border" borderRadius="xl" borderWidth="1px" gap="5" p={{ base: '5', md: '7' }}>

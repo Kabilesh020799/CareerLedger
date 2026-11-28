@@ -7,6 +7,7 @@ import { z } from 'zod'
 import { useWorkspace, workspaceQueryKey } from '../contexts/WorkspaceContext'
 import { workspaceService } from '../services/workspace.service'
 import { PageHeader } from '../components/ui/PageHeader'
+import { SettingsTabs } from '../components/ui/SettingsTabs'
 import { getApiErrorMessage } from '../utils/apiError'
 
 const inviteSchema = z.object({ email: z.email('Enter a valid email address') })
@@ -30,6 +31,7 @@ export function TeamSettingsPage() {
 
   return <Stack gap="7" maxW="5xl">
     <PageHeader title="Team workspace" description={`Manage access to ${selected?.workspace.name ?? 'this workspace'} and create separate workspaces when needed.`} eyebrow="Settings" />
+    <SettingsTabs />
     {error && <Alert.Root status="error"><Alert.Indicator /><Alert.Content><Alert.Title>Workspace action failed</Alert.Title><Alert.Description>{getApiErrorMessage(error, 'Please try again.')}</Alert.Description></Alert.Content></Alert.Root>}
     <SimpleGrid columns={{ base: 1, xl: 2 }} gap="6">
       <form aria-label="Create invitation" noValidate onSubmit={inviteForm.handleSubmit((values) => invite.mutate(values))}><Stack bg="bg.panel" borderColor="border" borderRadius="xl" borderWidth="1px" gap="4" h="full" p={{ base: '5', md: '6' }}>

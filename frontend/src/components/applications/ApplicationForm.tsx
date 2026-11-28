@@ -115,7 +115,7 @@ export function ApplicationForm({
       </SimpleGrid>
       </FormSection>
 
-      <Box as="details" bg="bg.panel" borderColor="border" borderRadius="xl" borderWidth="1px" p={{ base: '4', md: '5' }}>
+      <Box as="details" bg="bg.panel" borderColor="border" borderRadius="card" borderWidth="1px" boxShadow="card" p={{ base: '5', md: '6' }}>
         <Box as="summary" cursor="pointer" fontWeight="semibold">Notes and documents <Text as="span" color="fg.muted" fontSize="sm" fontWeight="normal">(optional)</Text></Box>
         <Stack gap="6" mt="5">
           <FormField label="Notes" error={errors.notes?.message}>
@@ -157,7 +157,7 @@ export function ApplicationForm({
 }
 
 function FormSection({ title, description, children }: { title: string; description: string; children: React.ReactNode }) {
-  return <Stack gap="4"><Box><Heading as="h3" fontSize="md">{title}</Heading><Text color="fg.muted" fontSize="sm" mt="1">{description}</Text></Box>{children}</Stack>
+  return <Stack bg="bg.panel" borderColor="border" borderRadius="card" borderWidth="1px" boxShadow="card" gap="4" p={{ base: '5', md: '6' }}><Box borderBottomWidth="1px" borderColor="border" pb="3"><Heading as="h3" fontFamily="heading" fontSize="xl" fontWeight="medium">{title}</Heading><Text color="fg.muted" fontSize="sm" mt="1">{description}</Text></Box>{children}</Stack>
 }
 
 type FormFieldProps = {

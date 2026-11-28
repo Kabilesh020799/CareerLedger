@@ -101,15 +101,18 @@ export function GmailUpdateReviewCard({
   })
 
   return (
-    <Stack
+    <Box
       as="article"
       bg="bg.panel"
       borderColor="border"
-      borderRadius="xl"
+      borderRadius="card"
       borderWidth="1px"
-      gap="5"
+      display="grid"
+      gap={{ base: '5', xl: '8' }}
+      gridTemplateColumns={{ base: 'minmax(0, 1fr)', xl: 'minmax(0, 1fr) minmax(0, 1.25fr)' }}
       p={{ base: '5', md: '6' }}
     >
+      <Stack gap="5" minW="0">
       <Flex align={{ base: 'start', sm: 'center' }} direction={{ base: 'column', sm: 'row' }} gap="3" justify="space-between">
         <Stack gap="1" minW="0">
           <Heading as="h4" size="md">{review.subject}</Heading>
@@ -143,6 +146,7 @@ export function GmailUpdateReviewCard({
         </Alert.Root>
       )}
 
+      </Stack>
       <form onSubmit={confirm} noValidate>
         <Stack gap="4">
           <SimpleGrid columns={{ base: 1, md: 2 }} gap="4">
@@ -270,7 +274,7 @@ export function GmailUpdateReviewCard({
           </Flex>
         </Stack>
       </form>
-    </Stack>
+    </Box>
   )
 }
 

@@ -100,6 +100,8 @@ export function ApplicationDetailsPage() {
         <Alert.Root status="error"><Alert.Indicator /><Alert.Title>{getApiErrorMessage(deleteApplication.error, 'Unable to delete application.')}</Alert.Title></Alert.Root>
       )}
 
+      <Flex align="flex-start" direction={{ base: 'column', xl: 'row' }} gap="6">
+        <Stack flex="2" gap="6" minW="0">
       <Surface p={{ base: '5', md: '7' }}>
         <SectionHeading title="Overview" description="The essential information for this opportunity." />
         <SimpleGrid columns={{ base: 1, md: 2 }} gap="7">
@@ -126,6 +128,9 @@ export function ApplicationDetailsPage() {
         </Box>}
       </Surface>
 
+          <Box id="timeline" scrollMarginTop="6rem"><ApplicationTimeline applicationId={application.id} /></Box>
+        </Stack>
+        <Stack flex={{ base: '1', xl: '0 0 24rem' }} gap="6" minW="0">
       {(application.resumeVersion || application.resumeAttachment || application.coverLetterAttachment) && <Surface p={{ base: '5', md: '7' }}>
         <SectionHeading title="Documents" description="Application documents associated with this opportunity." />
         <SimpleGrid columns={{ base: 1, md: 2 }} gap="5">
@@ -135,8 +140,9 @@ export function ApplicationDetailsPage() {
         </SimpleGrid>
       </Surface>}
 
-      <Box id="reminders" scrollMarginTop="6rem"><ApplicationReminders applicationId={application.id} /></Box>
-      <Box id="timeline" scrollMarginTop="6rem"><ApplicationTimeline applicationId={application.id} /></Box>
+          <Box id="reminders" scrollMarginTop="6rem"><ApplicationReminders applicationId={application.id} /></Box>
+        </Stack>
+      </Flex>
       <Flex borderColor="border" borderTopWidth="1px" justify="flex-end" pt="5">
         <DeleteApplicationDialog
           company={application.company}

@@ -1,55 +1,68 @@
 import { createSystem, defaultConfig, defineConfig } from '@chakra-ui/react'
-import { palette } from './palette'
+import { palette, statusTokens } from './palette'
 
+const statusSemantic = Object.fromEntries(
+  Object.entries(statusTokens).map(([status, value]) => [
+    status.toLowerCase(),
+    {
+      fg: { value: { _light: value.fg.light, _dark: value.fg.dark } },
+      bg: { value: { _light: value.bg.light, _dark: value.bg.dark } },
+    },
+  ]),
+)
+
+const serif = "Newsreader, Georgia, 'Times New Roman', serif"
+const sans = "'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif"
+const mono = "'IBM Plex Mono', ui-monospace, Menlo, monospace"
+
+/** CareerLedger "ledger paper" theme: warm grounds, hairline rules, serif headings, tabular figures. */
 const appTheme = defineConfig({
   globalCss: {
-    '::selection': {
-      bg: 'brand.muted',
-      color: 'fg',
-    },
-    ':focus-visible': {
-      outlineColor: 'brand.focusRing',
-    },
+    '::selection': { bg: 'brand.muted', color: 'fg' },
+    ':focus-visible': { outlineColor: 'brand.focusRing' },
   },
   theme: {
     tokens: {
       colors: {
-        brand: {
-          50: { value: palette.brand[50] },
-          100: { value: palette.brand[100] },
-          200: { value: palette.brand[200] },
-          300: { value: palette.brand[300] },
-          400: { value: palette.brand[400] },
-          500: { value: palette.brand[500] },
-          600: { value: palette.brand[600] },
-          700: { value: palette.brand[700] },
-          800: { value: palette.brand[800] },
-          900: { value: palette.brand[900] },
-          950: { value: palette.brand[950] },
-        },
+        brand: Object.fromEntries(
+          Object.entries(palette.brand).map(([shade, value]) => [shade, { value }]),
+        ),
       },
       fonts: {
-        body: { value: "Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" },
-        heading: { value: "Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" },
+        body: { value: sans },
+        heading: { value: serif },
+        mono: { value: mono },
       },
       radii: {
-        card: { value: '14px' },
+        xs: { value: '4px' },
+        sm: { value: '6px' },
+        md: { value: '6px' },
+        lg: { value: '10px' },
+        xl: { value: '10px' },
+        '2xl': { value: '14px' },
+        card: { value: '10px' },
+        full: { value: '9999px' },
       },
       shadows: {
-        card: { value: `0 1px 2px ${palette.alpha.cardShadow}, 0 8px 24px ${palette.alpha.cardShadow}` },
+        card: { value: `0 1px 0 ${palette.alpha.cardShadow}, 0 1px 2px ${palette.alpha.cardShadow}` },
       },
     },
     semanticTokens: {
       colors: {
         brand: {
-          contrast: { value: palette.light.panel },
-          fg: { value: { _light: '{colors.brand.700}', _dark: '{colors.brand.300}' } },
-          subtle: { value: { _light: '{colors.brand.50}', _dark: palette.alpha.brandSubtleDark } },
-          muted: { value: { _light: '{colors.brand.100}', _dark: palette.alpha.brandMutedDark } },
+          contrast: { value: { _light: palette.ledger.onLight, _dark: palette.ledger.onDark } },
+          fg: { value: { _light: palette.ledger.light, _dark: palette.ledger.dark } },
+          subtle: { value: { _light: palette.ledger.tintLight, _dark: palette.alpha.brandSubtleDark } },
+          muted: { value: { _light: palette.ledger.tintLight, _dark: palette.alpha.brandMutedDark } },
           emphasized: { value: { _light: '{colors.brand.200}', _dark: palette.alpha.brandEmphasizedDark } },
-          solid: { value: { _light: '{colors.brand.700}', _dark: '{colors.brand.600}' } },
-          focusRing: { value: { _light: '{colors.brand.500}', _dark: '{colors.brand.400}' } },
+          solid: { value: { _light: palette.ledger.light, _dark: palette.ledger.dark } },
+          focusRing: { value: { _light: palette.ledger.light, _dark: palette.ledger.dark } },
         },
+        marker: {
+          solid: { value: { _light: palette.marker.light, _dark: palette.marker.dark } },
+          contrast: { value: { _light: '#1b1d18', _dark: '#1b1d18' } },
+        },
+        status: statusSemantic,
         bg: {
           DEFAULT: { value: { _light: palette.light.background, _dark: palette.dark.background } },
           subtle: { value: { _light: palette.light.backgroundSubtle, _dark: palette.dark.backgroundSubtle } },
@@ -62,6 +75,7 @@ const appTheme = defineConfig({
           DEFAULT: { value: { _light: palette.light.text, _dark: palette.dark.text } },
           muted: { value: { _light: palette.light.textMuted, _dark: palette.dark.textMuted } },
           subtle: { value: { _light: palette.light.textSubtle, _dark: palette.dark.textSubtle } },
+          error: { value: { _light: palette.danger.light, _dark: palette.danger.dark } },
         },
         border: {
           DEFAULT: { value: { _light: palette.light.border, _dark: palette.dark.border } },

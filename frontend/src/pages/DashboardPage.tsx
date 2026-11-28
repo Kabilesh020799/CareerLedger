@@ -59,7 +59,7 @@ function DashboardContent({ summary }: { summary: DashboardSummary }) {
 
   return (
     <Stack gap="7">
-      <SimpleGrid columns={{ base: 2, lg: 4 }} gap={{ base: '3', md: '4' }}>
+      <SimpleGrid aria-label="Current totals" bg="bg.panel" borderColor="border" borderRadius="card" borderWidth="1px" columns={{ base: 2, lg: 4 }} gap="0" overflow="hidden" shadow="card">
         {metrics.map((metric) => (
           <MetricCard key={metric.label} {...metric} />
         ))}
@@ -156,17 +156,15 @@ function MetricCard({ label, value }: { label: string; value: number }) {
     <Stack
       as="article"
       aria-label={label}
-      bg="bg.panel"
       borderColor="border"
-      borderRadius="xl"
-      borderWidth="1px"
+      borderLeftWidth="1px"
       gap="1"
       minH={{ base: '24', md: '28' }}
       p={{ base: '4', md: '5' }}
-      shadow="card"
+      _first={{ borderLeftWidth: 0 }}
     >
-      <Text color="fg.muted" fontSize={{ base: 'xs', md: 'sm' }} fontWeight="medium">{label}</Text>
-      <Text color="fg" fontSize={{ base: '2xl', md: '3xl' }} fontWeight="bold" letterSpacing="-0.04em">{value}</Text>
+      <Text color="fg.subtle" fontSize="xs" fontWeight="semibold" letterSpacing="0.08em" textTransform="uppercase">{label}</Text>
+      <Text color="fg" fontFamily="mono" fontSize={{ base: '2xl', md: '3xl' }} fontWeight="medium" fontVariantNumeric="tabular-nums" letterSpacing="-0.02em">{value}</Text>
     </Stack>
   )
 }

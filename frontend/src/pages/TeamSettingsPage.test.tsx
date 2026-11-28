@@ -6,6 +6,7 @@ import { AppProvider } from '../components/ui/AppProvider'
 import { useWorkspace } from '../contexts/WorkspaceContext'
 import { workspaceService } from '../services/workspace.service'
 import { TeamSettingsPage } from './TeamSettingsPage'
+import { MemoryRouter } from 'react-router-dom'
 
 vi.mock('../contexts/WorkspaceContext', () => ({ workspaceQueryKey: ['workspaces'], useWorkspace: vi.fn() }))
 vi.mock('../services/workspace.service', () => ({ workspaceService: { members: vi.fn(), invite: vi.fn(), create: vi.fn() } }))
@@ -21,7 +22,7 @@ describe('TeamSettingsPage', () => {
   it('validates invitation and workspace forms before sending requests', async () => {
     const user = userEvent.setup()
     const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })
-    render(<AppProvider><QueryClientProvider client={queryClient}><TeamSettingsPage /></QueryClientProvider></AppProvider>)
+    render(<AppProvider><MemoryRouter><QueryClientProvider client={queryClient}><TeamSettingsPage /></QueryClientProvider></MemoryRouter></AppProvider>)
 
     await user.type(screen.getByLabelText('Email address'), 'not-an-email')
     await user.click(screen.getByRole('button', { name: 'Create invitation' }))

@@ -3,6 +3,7 @@ import { Download, Upload } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { z } from 'zod'
 import { PageHeader } from '../components/ui/PageHeader'
+import { SettingsTabs } from '../components/ui/SettingsTabs'
 import { useWorkspace } from '../contexts/WorkspaceContext'
 import { dataTransferService } from '../services/data-transfer.service'
 
@@ -74,6 +75,7 @@ export function DataSettingsPage() {
 
   return <Stack gap="7" maxW="4xl">
     <PageHeader title="Data and backups" description="Download a portable backup or restore applications into the selected workspace." eyebrow="Settings" />
+    <SettingsTabs />
     {(message || error) && <Alert.Root status={error ? 'error' : 'success'}><Alert.Indicator /><Alert.Content><Alert.Title>{error || message}</Alert.Title></Alert.Content></Alert.Root>}
     <Stack bg="bg.panel" borderColor="border" borderRadius="xl" borderWidth="1px" gap="4" p={{ base: '5', md: '7' }}>
       <Flex align="start" gap="4"><Box color="brand.fg"><Download aria-hidden /></Box><Box><Text fontSize="lg" fontWeight="semibold">Download backup</Text><Text color="fg.muted" fontSize="sm">Includes applications, reminders, and timeline events. Resume files and account secrets are excluded.</Text></Box></Flex>

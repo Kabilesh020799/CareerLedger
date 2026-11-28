@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { AppProvider } from '../ui/AppProvider'
-import { applicationStatusPalettes } from '../ui/palette'
+import { applicationStatusTokens } from '../ui/palette'
 import { StatusBadge } from './StatusBadge'
 
 describe('StatusBadge', () => {
@@ -13,17 +13,17 @@ describe('StatusBadge', () => {
     expect(badge).toHaveClass('chakra-badge')
   })
 
-  it('keeps every workflow status visually distinct from the primary action palette', () => {
-    expect(applicationStatusPalettes).toEqual({
-      SAVED: 'gray',
-      APPLIED: 'blue',
-      SCREENING: 'cyan',
-      ASSESSMENT: 'purple',
-      INTERVIEW: 'orange',
-      OFFER: 'green',
-      REJECTED: 'red',
-      WITHDRAWN: 'gray',
+  it('maps every workflow status to its own ledger status token', () => {
+    expect(applicationStatusTokens).toEqual({
+      SAVED: 'saved',
+      APPLIED: 'applied',
+      SCREENING: 'screening',
+      ASSESSMENT: 'assessment',
+      INTERVIEW: 'interview',
+      OFFER: 'offer',
+      REJECTED: 'rejected',
+      WITHDRAWN: 'withdrawn',
     })
-    expect(Object.values(applicationStatusPalettes)).not.toContain('brand')
+    expect(new Set(Object.values(applicationStatusTokens)).size).toBe(8)
   })
 })
