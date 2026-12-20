@@ -1,6 +1,7 @@
 import { prisma } from "../config/prisma";
 import type { ImportPortableDataInput, PortableDataDocument } from "../validators/data-transfer.validator";
 import { WorkspaceForbiddenError, WorkspaceNotFoundError } from "./workspace.service";
+import { scheduleApplicationSheetSync } from "./application-sheet.service";
 
 const writeRoles = new Set(["OWNER", "ADMIN", "MEMBER"]);
 
@@ -104,7 +105,7 @@ export const dataTransferService = {
       throw new WorkspaceForbiddenError("Workspace write access is required");
     }
 
-    return prisma.$transaction(async (transaction) => {
+    const result = await prisma.$transaction(async (transaction) => {
       const currentAccess = await transaction.workspaceMember.findUnique({
         where: { workspaceId_userId: { workspaceId: input.workspaceId, userId } },
       });
@@ -221,5 +222,7 @@ export const dataTransferService = {
 
       return { created, skipped, total: input.document.applications.length };
     });
+    if (result.created > 0) scheduleApplicationSheetSync(userId);
+    return result;
   },
 };

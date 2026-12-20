@@ -10,6 +10,8 @@ import {
 } from "./services/gmail-sync-queue.service";
 import { notificationJobName, notificationQueueName } from "./services/notification-queue.service";
 import { notificationService } from "./services/notification.service";
+import { applicationSheetJobName, applicationSheetQueueName } from "./services/application-sheet-queue.service";
+import { processApplicationSheetJob } from "./services/application-sheet.service";
 
 const worker = new Worker<GmailSyncJobData, GmailSyncResult | undefined>(
   gmailSyncQueueName,
@@ -29,6 +31,14 @@ const notificationWorker = new Worker(
   { connection: createRedisConnection(), concurrency: 1 },
 );
 
+const applicationSheetWorker = new Worker(
+  applicationSheetQueueName,
+  async (job) => {
+    if (job.name === applicationSheetJobName) await processApplicationSheetJob();
+  },
+  { connection: createRedisConnection(), concurrency: 1 },
+);
+
 worker.on("failed", (job) => {
   console.error(`Gmail synchronization job ${job?.id ?? "unknown"} failed`);
 });
@@ -39,6 +49,7 @@ notificationWorker.on("failed", (job) => {
 async function shutdown() {
   await worker.close();
   await notificationWorker.close();
+  await applicationSheetWorker.close();
   await prisma.$disconnect();
   process.exit(0);
 }

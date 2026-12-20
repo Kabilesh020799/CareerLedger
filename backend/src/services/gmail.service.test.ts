@@ -1,6 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const prismaMock = vi.hoisted(() => ({
+  user: {
+    findUnique: vi.fn(),
+  },
   gmailConnection: {
     findUnique: vi.fn(),
     create: vi.fn(),
@@ -42,7 +45,11 @@ vi.mock("../config/prisma", () => ({ prisma: prismaMock }));
 vi.mock("./gmail-api.service", () => ({ gmailApiService: gmailApiMock }));
 vi.mock("./gmail-sync-queue.service", () => ({ gmailSyncQueueService: queueMock }));
 
-import { GmailNotConnectedError, gmailService } from "./gmail.service";
+import {
+  GmailAccessDeniedError,
+  GmailNotConnectedError,
+  gmailService,
+} from "./gmail.service";
 import { encryptJson } from "../utils/encrypted-json";
 
 const credentials = {
@@ -54,6 +61,7 @@ const credentials = {
 describe("gmailService", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    prismaMock.user.findUnique.mockResolvedValue({ gmailSyncEnabled: true });
     queueMock.schedule.mockResolvedValue(undefined);
     queueMock.unschedule.mockResolvedValue(undefined);
     queueMock.enqueueManual.mockResolvedValue({ jobId: "gmail-manual-user-1", status: "queued" });
@@ -78,6 +86,7 @@ describe("gmailService", () => {
 
     await expect(gmailService.status("user-1")).resolves.toEqual({
       configured: true,
+      accessEnabled: true,
       connected: true,
       gmailEmail: "user@example.com",
       lastSyncedAt: "2026-08-09T20:00:00.000Z",
@@ -130,7 +139,29 @@ describe("gmailService", () => {
     expect(result.automaticSync.enabled).toBe(true);
   });
 
-  it("creates non-guessable authorization state for the signed-in email", () => {
+  it("reports sync access and refuses synchronization or schedule changes when it is not enabled", async () => {
+    prismaMock.user.findUnique.mockResolvedValue({ gmailSyncEnabled: false });
+    prismaMock.gmailConnection.findUnique.mockResolvedValue({
+      id: "connection-1",
+      gmailEmail: "gmail@example.com",
+      lastSyncedAt: null,
+      autoSyncEnabled: true,
+      autoSyncIntervalMins: 60,
+      lastAutoSyncAttemptAt: null,
+      lastAutoSyncError: null,
+      _count: { messages: 0 },
+    });
+
+    await expect(gmailService.status("user-1")).resolves.toMatchObject({ accessEnabled: false, connected: true });
+    await expect(gmailService.requestSynchronization("user-1")).rejects.toThrow(GmailAccessDeniedError);
+    await expect(
+      gmailService.updateSchedule("user-1", { enabled: true, intervalMinutes: 60 }),
+    ).rejects.toThrow(GmailAccessDeniedError);
+    expect(queueMock.enqueueManual).not.toHaveBeenCalled();
+    expect(queueMock.schedule).not.toHaveBeenCalled();
+  });
+
+  it("creates non-guessable authorization state for the signed-in email",() => {
     gmailApiMock.authorizationUrl.mockReturnValue("https://accounts.google.test");
 
     const result = gmailService.beginAuthorization("user@example.com");

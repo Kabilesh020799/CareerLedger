@@ -38,12 +38,30 @@ Feature: Secure user-owned application data
     And I should have an authenticated application session
     And Google OAuth tokens should not be exposed to the browser application
 
-  Scenario: Sign in with the local demo account
-    Given the development demo login is enabled
-    And the demo user has been seeded
-    When I sign in with the documented demo username and password
+  Scenario: Sign in with a provisioned local demo account
+    Given password login is enabled
+    And a fresh local database has a configured demo account
+    When I sign in with the configured username and password
     Then I should have an authenticated application session
-    And I should see applications owned by the demo user
+    And my applications list should be empty
+
+  Scenario: Remember a password sign-in on this device
+    Given password login is enabled
+    When I sign in with Remember me selected
+    Then my application session should remain after the browser is closed
+    And my application session should stay signed in until I sign out
+    And the session should expire only after 30 days without use
+
+  Scenario: End a password sign-in without Remember me when the browser closes
+    Given password login is enabled
+    When I sign in without Remember me selected
+    Then my application session should end when the browser session ends
+
+  Scenario: Remember a Google sign-in on this device
+    Given Google authentication is configured
+    When I start Google sign-in with Remember me selected
+    And I complete Google authentication successfully
+    Then my application session should remain after the browser is closed
 
   Scenario: Bootstrap separate production demo accounts
     Given production user bootstrap is enabled

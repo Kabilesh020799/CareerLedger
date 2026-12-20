@@ -4,6 +4,8 @@ PostgreSQL is managed through Prisma migrations in `backend/prisma/migrations`. 
 
 The `20260815090000_revoke_legacy_demo_passwords` security migration clears password hashes for the two legacy demo usernames whose credentials were previously published. Runtime bootstrap assigns a replacement hash only when operators provide a complete demo identity through environment configuration; the migration does not delete either user or their data.
 
+Fresh app databases start with no application records. Playwright fixtures are loaded through a test-only script that requires a database name ending in `_test`.
+
 ## Application discovery indexes
 
 Application discovery uses compound B-tree indexes aligned with user/workspace ownership, supported sort fields, status filtering, and the stable identifier tie-breaker used by pagination. PostgreSQL's `pg_trgm` extension supplies GIN trigram indexes for case-insensitive contains searches across company, job title, location, and source.
@@ -37,7 +39,7 @@ ResumeObjectDeletion
 
 - `User`: login identity and owner of applications, reusable resume tags (`ResumeVersion` records), and Gmail data.
 - `Session`: server-side authenticated session with an expiry timestamp.
-- `Application`: company, role, location, URL, source, status, notes, applied date, optional resume tag, and an optional captured posting snapshot. Structured capture fields include a skills list, experience requirements, salary minimum/maximum/currency/period, and `REMOTE`, `HYBRID`, or `ONSITE` work mode.
+- `Application`: company, role, location, URL, source, status, notes, applied date, optional resume tag, and an optional captured posting snapshot. Structured capture fields include a skills list, experience requirements, salary minimum/maximum/currency/period, and `REMOTE`, `HYBRID`, or `ONSITE` work mode. `sheetStatus` is the status last read from or written to the Google Sheets application tab; it is null until the application has been synced and is used only to detect status edits made in the sheet.
 - `Sprint`: a workspace- or user-scoped scheduled, active, or closed job-search cycle with a whole-day `durationDays`, calculated `endsAt`, and optional `scheduledStartAt`. Multiple future plans may be stored without changing application membership. A sprint remains active after its end until a user starts the next one; that transition closes the previous cycle, keeps rejected applications with that closed sprint, and carries other applications into the new cycle.
 - `ApplicationEvent`: chronological note or status transition. Status events record both previous and new status.
 - `ApplicationReminder`: follow-up or deadline with due and completion timestamps.
@@ -70,3 +72,5 @@ Redis queue state uses the separate named `redis-data` volume. Enabled schedules
 Sprint plans and transitions are persisted in PostgreSQL. Scheduling and rescheduling validate future, non-overlapping dates without changing application membership. Canceling removes only the selected scheduled plan, which has no application assignments. Activating a scheduled plan or creating the next sprint happens in one Prisma transaction after the current sprint's `endsAt` and the selected plan's start have passed; the transition closes the previous sprint and moves non-rejected applications together so a failed transition cannot leave the sprint membership half-updated. Applications that remain assigned to closed sprints stay available through the archived-sprint read path. New applications connect to the active sprint when one exists. The sprint migrations are additive and preserve applications that existed before sprint tracking; existing sprints are backfilled with a 14-day duration and end timestamp, and the first sprint started by a user or workspace claims unassigned applications.
 
 Migration `20260824090000_add_sprints` adds the `SprintStatus` enum, sprint records, and an optional application-to-sprint relationship without changing existing application statuses or deleting existing applications. Migration `20260824100000_add_sprint_duration` adds the persisted sprint duration and end timestamp, backfilling existing sprints to 14 days. Migration `20260825090000_add_scheduled_sprints` adds the scheduled status, planned start timestamp, and supporting index without changing existing sprint or application assignments.
+
+Migration `20261219090000_add_application_sheet_status` adds the nullable `Application.sheetStatus` column. Existing applications start with no recorded sheet status, so the first sync after the migration records each row's current Status without changing any application.

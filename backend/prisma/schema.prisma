@@ -78,6 +78,8 @@ model Application {
   jobUrl                 String?
   source                 String?
   status                 ApplicationStatus     @default(SAVED)
+  /// Status last seen in the application sheet tab; a different sheet value means the sheet was edited.
+  sheetStatus            ApplicationStatus?
   notes                  String?
   jobDescription         String?
   skills                 String[]              @default([])
@@ -251,6 +253,7 @@ model User {
   name            String?
   avatarUrl       String?
   emailVerifiedAt DateTime?
+  gmailSyncEnabled Boolean  @default(false)
 
   applications       Application[]
   sprints            Sprint[]

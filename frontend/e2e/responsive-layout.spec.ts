@@ -194,3 +194,17 @@ test('desktop layout keeps persistent navigation beside bounded content', async 
   await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible()
   await expectNoPageOverflow(page)
 })
+
+test('keeps the desktop sidebar within the viewport height without page scroll', async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 768 })
+  await signInAsDemoUser(page)
+  await expect(page.getByRole('button', { name: 'Sign out' })).toBeVisible()
+
+  const sidebar = page.locator('header').first()
+  const bounds = await sidebar.boundingBox()
+  expect(bounds).not.toBeNull()
+  expect(bounds!.y + bounds!.height).toBeLessThanOrEqual(768 + 1)
+
+  const pageHeight = await page.evaluate(() => document.documentElement.scrollHeight)
+  expect(pageHeight).toBeLessThanOrEqual(768 + 1)
+})

@@ -5,7 +5,7 @@ import { useLogout } from '../hooks/useLogout'
 import { useSession } from '../hooks/useSession'
 import { ThemeToggle } from '../components/ui/ThemeToggle'
 import { useGmailUpdateReviews } from '../hooks/useGmailUpdateReviews'
-import { Archive as ArchiveIcon, Bell, BriefcaseBusiness, CalendarDays, ChevronDown, Columns3, Database, FileText, Gauge, Mail, Menu, Puzzle, ShieldCheck, UserRound, Users, X } from 'lucide-react'
+import { Archive as ArchiveIcon, Bell, BriefcaseBusiness, CalendarDays, ChevronDown, Columns3, Database, FileText, Gauge, Mail, Menu, Puzzle, Search, ShieldCheck, TextSearch, UserRound, Users, X } from 'lucide-react'
 import { useWorkspace } from '../contexts/WorkspaceContext'
 import { CustomSelect } from '../components/ui/CustomSelect'
 
@@ -18,6 +18,8 @@ const navigation = [
     { label: 'Calendar', to: '/calendar', icon: CalendarDays },
   ] },
   { label: 'Tools', items: [
+    { label: 'Job Scan', to: '/job-scan', icon: Search },
+    { label: 'LinkedIn Jobs', to: '/linkedin-jobs', icon: TextSearch },
     { label: 'Resumes', to: '/resumes', icon: FileText },
     { label: 'Email sync', to: '/gmail', icon: Mail },
     { label: 'Browser extension', to: '/browser-extension', icon: Puzzle },
@@ -49,9 +51,12 @@ export function AppLayout() {
   const navigationPanelRef = useRef<HTMLDivElement>(null)
   const workspace = useWorkspace()
   const pendingGmailUpdates = gmailReviews.data?.length ?? 0
+  const accountNavigation = navigation.map((group) => group.label === 'Tools'
+    ? { ...group, items: group.items.filter((item) => item.to !== '/gmail' || session.data?.user?.gmailSyncEnabled) }
+    : group)
   const visibleNavigation = session.data?.user?.isAdmin
-    ? [...navigation, { label: 'Admin', items: [{ label: 'User accounts', to: '/admin/users', icon: ShieldCheck }] }]
-    : navigation
+    ? [...accountNavigation, { label: 'Admin', items: [{ label: 'User accounts', to: '/admin/users', icon: ShieldCheck }] }]
+    : accountNavigation
 
   useEffect(() => {
     setNavigationOpen(false)
@@ -155,7 +160,9 @@ export function AppLayout() {
             borderColor="border"
             borderBottomWidth={{ base: '1px', lg: '0' }}
             boxShadow={{ base: 'lg', lg: 'none' }}
-            display={{ base: navigationOpen ? 'block' : 'none', lg: 'block' }}
+            display={{ base: navigationOpen ? 'block' : 'none', lg: 'flex' }}
+            flex={{ lg: '1' }}
+            flexDirection="column"
             id={navigationId}
             left={{ base: '0', lg: 'auto' }}
             maxH={{ base: 'calc(100dvh - 8.5rem)', lg: 'none' }}
@@ -166,7 +173,7 @@ export function AppLayout() {
             role={navigationOpen ? 'dialog' : undefined}
             top={{ base: 'full', lg: 'auto' }}
           >
-            <Stack gap="6" justify="space-between" minH={{ lg: 'calc(100vh - 7rem)' }}>
+            <Stack gap="6" justify="space-between" flex={{ lg: '1' }}>
               <Stack as="nav" aria-label="Primary navigation" gap="5">
                 {visibleNavigation.map((group) => (
                   <Stack gap="1" key={group.label}>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { passwordSignupSchema } from "./auth.validator";
+import { passwordLoginSchema, passwordSignupSchema } from "./auth.validator";
 
 const validSignup = {
   name: "New User",
@@ -26,5 +26,19 @@ describe("passwordSignupSchema", () => {
     const result = passwordSignupSchema.safeParse(input);
     expect(result.success).toBe(false);
     if (!result.success) expect(result.error.issues[0]?.path).toContain(path);
+  });
+});
+
+describe("passwordLoginSchema", () => {
+  it("defaults remember me to unchecked", () => {
+    expect(passwordLoginSchema.parse({ username: "demo", password: "secret" })).toMatchObject({
+      rememberMe: false,
+    });
+  });
+
+  it("accepts an explicit remember me choice", () => {
+    expect(passwordLoginSchema.parse({ username: "demo", password: "secret", rememberMe: true })).toMatchObject({
+      rememberMe: true,
+    });
   });
 });

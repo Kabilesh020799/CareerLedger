@@ -1,11 +1,10 @@
 import session, { type SessionData } from "express-session";
 import { prisma } from "../config/prisma";
-
-const DEFAULT_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+import { DEFAULT_SESSION_TTL_MS } from "./session-lifetime";
 
 function expiresAt(sessionData: SessionData) {
   const cookieExpiry = sessionData.cookie.expires;
-  return cookieExpiry ? new Date(cookieExpiry) : new Date(Date.now() + DEFAULT_TTL_MS);
+  return cookieExpiry ? new Date(cookieExpiry) : new Date(Date.now() + DEFAULT_SESSION_TTL_MS);
 }
 
 export class PrismaSessionStore extends session.Store {

@@ -98,6 +98,8 @@ vi.mock('./components/reminders/FollowUpSuggestions', () => ({
   FollowUpSuggestions: () => <div>Follow-up suggestions</div>,
 }))
 
+const sessionAccess = vi.hoisted(() => ({ gmailSyncEnabled: true }))
+
 vi.mock('./hooks/useSession', () => ({
   useSession: () => ({
     isPending: false,
@@ -108,6 +110,7 @@ vi.mock('./hooks/useSession', () => ({
         email: 'user@example.com',
         name: 'Test User',
         avatarUrl: null,
+        gmailSyncEnabled: sessionAccess.gmailSyncEnabled,
       },
     },
   }),
@@ -196,6 +199,17 @@ describe('application routing', () => {
     expect(screen.getByRole('button', { name: 'Open more navigation' })).toHaveAttribute('aria-expanded', 'false')
   }, 10_000)
 
+  it('opens LinkedIn Jobs from the tools navigation', async () => {
+    const user = userEvent.setup()
+    renderApp('/dashboard')
+
+    await user.click(await screen.findByRole('button', { name: 'Open more navigation' }))
+    await user.click(screen.getByRole('button', { name: 'Tools' }))
+    await user.click(screen.getByRole('link', { name: 'LinkedIn Jobs' }))
+
+    expect(await screen.findByRole('heading', { name: 'LinkedIn Jobs' })).toBeInTheDocument()
+  })
+
   it('navigates to the application board', async () => {
     const user = userEvent.setup()
     renderApp('/applications')
@@ -235,6 +249,22 @@ describe('application routing', () => {
 
     expect(screen.getByLabelText('2 pending email updates')).toHaveTextContent('2')
     expect(screen.getByRole('link', { name: /Email sync/ })).toHaveAttribute('href', '/gmail')
+  })
+
+  it('hides Email sync navigation from accounts without administrator-enabled access', async () => {
+    const user = userEvent.setup()
+    sessionAccess.gmailSyncEnabled = false
+    try {
+      renderApp('/dashboard')
+
+      await user.click(await screen.findByRole('button', { name: 'Open more navigation' }))
+      await user.click(screen.getByRole('button', { name: 'Tools' }))
+
+      expect(screen.getByRole('link', { name: 'Resumes' })).toBeInTheDocument()
+      expect(screen.queryByRole('link', { name: /Email sync/ })).not.toBeInTheDocument()
+    } finally {
+      sessionAccess.gmailSyncEnabled = true
+    }
   })
 
   it('shows a recovery link for an unknown route', async () => {

@@ -25,6 +25,8 @@ import { requestPerformance } from "./middleware/request-performance";
 import { requireAdmin } from "./middleware/require-admin";
 import { adminRouter } from "./routes/admin.routes";
 import { sprintRouter } from "./routes/sprint.routes";
+import { jobScanRouter } from "./routes/job-scan.routes";
+import { linkedInJobsRouter } from "./routes/linkedin-jobs.routes";
 
 export function createApp() {
   const app = express();
@@ -46,10 +48,10 @@ export function createApp() {
       secret: authConfig.sessionSecret,
       store: new PrismaSessionStore(),
       resave: false,
+      rolling: true,
       saveUninitialized: false,
       cookie: {
         httpOnly: true,
-        maxAge: 7 * 24 * 60 * 60 * 1000,
         sameSite: "lax",
         secure: authConfig.secureCookie,
       },
@@ -76,6 +78,8 @@ export function createApp() {
   app.use("/api/data", requireAuth, dataTransferRouter);
   app.use("/api/applications", requireAuth, applicationRouter);
   app.use("/api/dashboard", requireAuth, dashboardRouter);
+  app.use("/api/job-scan", requireAuth, jobScanRouter);
+  app.use("/api/linkedin-jobs", requireAuth, linkedInJobsRouter);
   app.use("/api/gmail", requireAuth, gmailRouter);
   app.use("/api/reminders", requireAuth, reminderRouter);
   app.use("/api/notifications", requireAuth, notificationRouter);

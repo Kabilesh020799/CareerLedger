@@ -1,6 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { prisma } from "../config/prisma";
 import type { CaptureJobPostingInput } from "../validators/browser-extension.validator";
+import { scheduleApplicationSheetSync } from "./application-sheet.service";
 
 const tokenLifetimeMs = 90 * 24 * 60 * 60 * 1000;
 
@@ -59,7 +60,7 @@ export const browserExtensionService = {
       select: { id: true },
     });
 
-    return prisma.application.create({
+    const application = await prisma.application.create({
       data: {
         userId,
         ...(activeSprint ? { sprintId: activeSprint.id } : {}),
@@ -80,5 +81,7 @@ export const browserExtensionService = {
         status: "SAVED",
       },
     });
+    scheduleApplicationSheetSync(userId);
+    return application;
   },
 };

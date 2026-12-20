@@ -23,6 +23,7 @@ describe('usePasswordLogin', () => {
       avatarUrl: null,
         emailVerifiedAt: null,
         isAdmin: false,
+        gmailSyncEnabled: false,
       },
     }
     vi.mocked(authService.login).mockResolvedValue(session)
@@ -33,7 +34,7 @@ describe('usePasswordLogin', () => {
     const { result } = renderHook(usePasswordLogin, { wrapper })
 
     await act(() =>
-      result.current.mutateAsync({ username: 'demo', password: 'ValidTestPassword1' }),
+      result.current.mutateAsync({ username: 'demo', password: 'ValidTestPassword1', rememberMe: false }),
     )
 
     expect(queryClient.getQueryData(sessionQueryKey)).toEqual(session)

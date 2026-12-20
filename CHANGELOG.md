@@ -8,8 +8,23 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [3.35.0] - 2026-11-28
 
+### Added
+
+- Browse live job postings from a connected Google Sheets spreadsheet in CareerLedger, with automatic updates while Job Scan is open. Each spreadsheet tab that lists jobs gets its own tab in Job Scan, and chart or dashboard tabs are skipped.
+- Search Job Scan by role, company, or location, filter by company or location, and sort by date, highest fit, company, or role within the open tab.
+- Show each job's fit score in Job Scan wherever the spreadsheet has a Fit Score column.
+- Copy each application you add into its own tab of your Job Scan spreadsheet, once the tab name is configured and the spreadsheet is shared for editing, with a command to copy the applications you already have.
+- Keep statuses in sync both ways with that tab: changing a status in CareerLedger updates the cell within a few seconds, and edited Status cells are applied at the next sync, which runs when the backend starts, every 24 hours, and after changes in CareerLedger, with each change recorded in the application's timeline.
+- Search current LinkedIn postings by keywords and location from the new LinkedIn Jobs page in the Tools navigation, with a date-posted filter and date sorting, once a SearchApi key and allowed accounts are configured.
+- Let administrators edit a user's name, username, and email from the admin user accounts page.
+- Let administrators set a new password for a user; the user is signed out of existing sessions and outstanding password reset links stop working.
+- Let administrators turn Email sync on or off for individual accounts from the admin user accounts page. Turning it off also stops that account's automatic synchronization.
+- Add a Remember me checkbox to the sign-in page. With it selected, password and Google sign-ins stay signed in on the device across browser restarts until you sign out, or until 30 days pass without use.
+
 ### Changed
 
+- Start newly provisioned accounts with an empty applications list. Sample applications are loaded only for browser tests.
+- Sign-ins without Remember me now end when the browser closes, instead of lasting seven days. Server-side sessions still expire after seven days.
 - Redesign CareerLedger with a ledger-paper look: warm backgrounds, hairline rules, a double rule under page titles, serif page headings, and monospaced figures in light and dark themes.
 - Show the eight application statuses as text-labelled chips with their own colours.
 - Group the dashboard totals into one ruled strip and open application details with documents and reminders beside the timeline on wide screens.
@@ -17,6 +32,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Use the new section panels on the add and edit application form.
 - Show calendar items in ledger tints and set email sync review cards beside their form on wide screens.
 - Show the account totals on the admin page as one ruled strip.
+- Keep Email sync off for every account until an administrator enables it. Existing accounts lose Gmail connect, manual, and automatic synchronization until enabled, and accounts without access see an explanation on the Email sync page instead of the connect action.
 
 ## [3.34.2] - 2026-09-02
 

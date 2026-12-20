@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Alert, Box, Button, Container, Field, Flex, Heading, Input, Separator, SimpleGrid, Stack, Text } from '@chakra-ui/react'
-import { useForm } from 'react-hook-form'
+import { Alert, Box, Button, Checkbox, Container, Field, Flex, Heading, Input, Separator, SimpleGrid, Stack, Text } from '@chakra-ui/react'
+import { Controller, useForm } from 'react-hook-form'
 import { Link, Navigate, useSearchParams } from 'react-router-dom'
 import { usePasswordLogin } from '../hooks/usePasswordLogin'
 import { useSession } from '../hooks/useSession'
@@ -23,13 +23,34 @@ export function LoginPage() {
   const googleLoginEnabled = import.meta.env.VITE_ENABLE_GOOGLE_LOGIN === 'true'
   const insecureHttpDeployment = import.meta.env.VITE_INSECURE_HTTP_DEPLOYMENT === 'true'
   const {
+    control,
     register,
     handleSubmit,
+    watch,
     formState: { errors },
   } = useForm<LoginInput>({
     resolver: zodResolver(loginSchema),
-    defaultValues: { username: '', password: '' },
+    defaultValues: { username: '', password: '', rememberMe: false },
   })
+  const rememberMe = watch('rememberMe')
+  const rememberMeCheckbox = (
+    <Controller
+      control={control}
+      name="rememberMe"
+      render={({ field }) => (
+        <Checkbox.Root
+          checked={field.value}
+          onCheckedChange={(details) => field.onChange(details.checked === true)}
+          onBlur={field.onBlur}
+          colorPalette="brand"
+        >
+          <Checkbox.HiddenInput />
+          <Checkbox.Control />
+          <Checkbox.Label>Remember me on this device</Checkbox.Label>
+        </Checkbox.Root>
+      )}
+    />
+  )
 
   const submitPasswordLogin = async (input: LoginInput) => {
     await passwordLogin.mutateAsync(input)
@@ -100,6 +121,8 @@ export function LoginPage() {
                   <Field.ErrorText>{errors.password?.message}</Field.ErrorText>
                 </Field.Root>
 
+                {rememberMeCheckbox}
+
                 <Button type="submit" colorPalette="brand" loading={passwordLogin.isPending} minH="11">
                   Sign in
                 </Button>
@@ -114,9 +137,12 @@ export function LoginPage() {
           {passwordLoginEnabled && googleLoginEnabled && <Separator />}
 
           {googleLoginEnabled && (
-            <Button asChild colorPalette="brand" size="lg">
-              <a href={googleLoginUrl}>Continue with Google</a>
-            </Button>
+            <Stack gap="4">
+              {!passwordLoginEnabled && rememberMeCheckbox}
+              <Button asChild colorPalette="brand" size="lg">
+                <a href={googleLoginUrl(rememberMe)}>Continue with Google</a>
+              </Button>
+            </Stack>
           )}
 
           <Text color="fg.subtle" fontSize="xs">Private workspace · Your data is visible only to signed-in members.</Text>

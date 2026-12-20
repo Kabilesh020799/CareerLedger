@@ -8,6 +8,7 @@ export interface AdminUserSummary {
   authMethods: { password: boolean; google: boolean }
   applicationCount: number
   workspaceCount: number
+  gmailSyncEnabled: boolean
 }
 
 export interface AdminUsersResponse {
@@ -24,4 +25,11 @@ export interface AdminUsersResponse {
     totalItems: number
     totalPages: number
   }
+}
+
+/** Identity fields an administrator may change on another account. An empty username clears it. */
+export interface AdminUserDetailsRequest {
+  name: string
+  username: string
+  email: string
 }

@@ -13,6 +13,7 @@ import {
   type GmailMessageMetadata,
 } from "./gmail-update-classifier";
 import { gmailLlmClassifier } from "./gmail-llm-classifier.service";
+import { scheduleApplicationSheetSync } from "./application-sheet.service";
 
 export class GmailUpdateReviewNotFoundError extends Error {}
 export class GmailUpdateReviewConflictError extends Error {}
@@ -115,7 +116,7 @@ export const gmailUpdateReviewService = {
     now = new Date(),
     resume?: ApplicationResumeAttachmentInput,
   ) {
-    return prisma.$transaction(async (transaction) => {
+    const result = await prisma.$transaction(async (transaction) => {
       const review = await transaction.gmailUpdateReview.findFirst({
         where: { id, userId },
       });
@@ -229,5 +230,7 @@ export const gmailUpdateReviewService = {
       });
       return { review: resolvedReview, application };
     });
+    if (input.action !== "IGNORE") scheduleApplicationSheetSync(userId);
+    return result;
   },
 };

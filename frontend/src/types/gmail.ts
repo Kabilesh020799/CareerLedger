@@ -1,5 +1,7 @@
 export type GmailStatus = {
   configured: boolean
+  /** Whether an administrator has enabled Gmail sync for this account. */
+  accessEnabled: boolean
   connected: boolean
   gmailEmail: string | null
   lastSyncedAt: string | null

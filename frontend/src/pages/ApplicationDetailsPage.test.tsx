@@ -24,6 +24,9 @@ vi.mock('../components/applications/ApplicationTimeline', () => ({
 vi.mock('../components/reminders/ApplicationReminders', () => ({
   ApplicationReminders: () => <div>Reminders</div>,
 }))
+vi.mock('../components/calendar/ApplicationSchedule', () => ({
+  ApplicationSchedule: () => <div>Schedule</div>,
+}))
 
 const download = vi.fn()
 const downloadCoverLetter = vi.fn()

@@ -111,6 +111,12 @@ To enable Gmail synchronization, enable the Gmail API in the Google Cloud projec
 
 Google requires HTTPS redirect URIs on a domain the application is authorized to use; only localhost IP callbacks are exempt. The CloudFront address supports the application and password sessions, but Gmail OAuth production verification still requires a domain you control. Leave `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` unset until that domain is available.
 
+To enable Job Scan in production, follow the [Job Scan setup](../README.md#job-scan-feed) and place the three backend settings in `/opt/job-application-tracker/.job-scan.env` with permissions restricted to the deployment account. The backend Compose service loads this optional file independently of the generated authentication configuration. After changing the file, recreate the backend service.
+
+To copy the Job Scan account's applications into a tab of the same spreadsheet, give the service account **Editor** access, add `APPLICATION_SHEET_TAB` to `.job-scan.env`, recreate the backend and `gmail-worker` services (the worker runs the sync when the backend starts, every 24 hours after that, and whenever applications are added or change status), and run `docker compose exec backend npm run sheet:sync` once to backfill existing applications. Apply database migrations before starting the new version.
+
+To enable LinkedIn Jobs in production, add `SEARCHAPI_API_KEY` and `SEARCHAPI_ALLOWED_ACCOUNT_EMAILS` to the same `.job-scan.env` file and recreate the backend service. See [LinkedIn job search](../README.md#linkedin-job-search).
+
 ## 4. Configure networking
 
 CloudFront distribution `EI1Q2B9SNAQJH` serves browser-facing HTTPS at `d2g95c1jos960v.cloudfront.net` and connects to the EC2 frontend on port 80. Its behavior allows all application methods, disables caching for authenticated responses, and forwards headers, cookies, and query strings. The instance's inbound port 80 rule is restricted to the AWS-managed CloudFront origin-facing prefix list `pl-3b927c52`; direct public HTTP access is disabled. SSH is opened only for the active deployment runner and removed afterward. Do not expose backend port 3000 or PostgreSQL port 5432; the production Compose file keeps both internal.
@@ -119,7 +125,7 @@ CloudFront encrypts browser traffic and the application issues a `Secure`, HTTP-
 
 The application contains no demo credentials. To provision a demo identity, provide its username, email, and display name as GitHub production environment variables and its password as a protected GitHub production environment secret. The first identity uses `DEMO_USER_USERNAME`, `DEMO_USER_EMAIL`, `DEMO_USER_NAME`, and `DEMO_USER_PASSWORD`; the optional second identity uses the corresponding `DEMO_USER_2_*` settings. Username, email, and password must be configured together. With no complete identity configured, the bootstrap creates no demo users.
 
-The bootstrap stores only bcrypt password hashes in PostgreSQL and updates an existing configured username's hash on each deployment. A security migration invalidates passwords for the legacy source-defined demo usernames before runtime bootstrap applies operator-provided replacements. Removing the variables later does not delete existing accounts, but no repository-defined password is restored. Each account owns separate data. Production does not seed demo application records. Do not store private information behind shared accounts.
+The bootstrap stores only bcrypt password hashes in PostgreSQL and updates an existing configured username's hash on each deployment. A security migration invalidates passwords for the legacy source-defined demo usernames before runtime bootstrap applies operator-provided replacements. Removing the variables later does not delete existing accounts, but no repository-defined password is restored. Each account owns separate data. Both local and production startup provision only the configured accounts. Browser tests load their application fixtures into a separate database with a name ending in `_test`. Do not store private information behind shared accounts.
 
 ## 5. Publish a release automatically
 

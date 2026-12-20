@@ -8,6 +8,7 @@ import {
 } from "../services/login-abuse-protection.service";
 import { signupAbuseProtectionService } from "../services/signup-abuse-protection.service";
 import { authTokenService } from "../services/auth-token.service";
+import { applySignInSessionLifetime } from "../services/session-lifetime";
 import { isAdminAccount } from "../config/admin";
 import { emailRequestSchema, passwordLoginSchema, passwordSignupSchema, resetPasswordSchema, tokenSchema } from "../validators/auth.validator";
 
@@ -33,7 +34,8 @@ export const authController = {
     res.json({ user: req.user ? sessionUser(req.user) : null });
   },
 
-  callback(_req: Request, res: Response) {
+  callback(req: Request, res: Response) {
+    applySignInSessionLifetime(req.session, res.locals.rememberMe === true);
     res.redirect(authConfig.frontendUrl);
   },
 
@@ -233,6 +235,7 @@ export const authController = {
 
       req.login(user, (error) => {
         if (error) return next(error);
+        applySignInSessionLifetime(req.session, parsed.data.rememberMe);
         void loginAbuseProtectionService.recordSuccess(decision.attempt);
         res.json({ user: sessionUser(user) });
       });

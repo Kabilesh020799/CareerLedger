@@ -116,7 +116,7 @@ export const gmailSyncQueueService = {
 
   async reconcile() {
     const connections = await prisma.gmailConnection.findMany({
-      where: { autoSyncEnabled: true },
+      where: { autoSyncEnabled: true, user: { gmailSyncEnabled: true } },
       select: { userId: true, autoSyncIntervalMins: true },
     });
     await Promise.all(

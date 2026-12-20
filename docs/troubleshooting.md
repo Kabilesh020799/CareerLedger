@@ -76,6 +76,24 @@ Set CORS on the S3 bucket, not the IAM role. Allow the exact application origin 
 
 The Google OAuth client's authorized redirect URI must exactly match the application callback, including scheme, hostname, port, and path. Public callbacks require HTTPS and normally a domain controlled by the developer. Add test users while the consent screen remains in testing.
 
+## Applications are not appearing in the sheet
+
+Confirm `APPLICATION_SHEET_TAB` and the three Job Scan settings are set in the running backend, that the application was created by the configured Job Scan account outside a shared team workspace, and that the service account has **Editor** (not Viewer) access to the spreadsheet. Backend logs show `application_sheet.sync_failed` with the HTTP status; `403` means the service account cannot edit the spreadsheet. The sync runs in the background worker, so confirm it is running (`gmail-worker` in Docker Compose, or `npm run dev:worker` locally). Run `npm run sheet:sync` (or `npm run sheet:sync:dev` locally) in `backend` to add anything missing.
+
+If a status typed in the sheet does not reach CareerLedger, check that the value is one of the eight statuses, that the row's Application ID is unchanged, and that the worker is running. A status that is already what CareerLedger shows, or that the row showed at its previous sync, is not reapplied. If a status changed in CareerLedger does not reach the sheet, check that the worker is running and the service account still has Editor access; the next sync writes it.
+
+## Job Scan cannot load postings
+
+If Job Scan reports that it is disconnected, confirm that all three Job Scan settings are present in the running backend and that the configured user ID matches the signed-in account. If Google Sheets cannot be loaded, confirm the Sheets API is enabled, the service account has Viewer access, and the spreadsheet is reachable. If a tab is missing from Job Scan, check that it is a visible grid tab (not a chart) and that its header row has `Company` and `Role` columns. If links or fit scores are missing, check the `Source URL` and `Fit Score` header names.
+
+## LinkedIn Jobs cannot search
+
+If LinkedIn Jobs says it is not available for the account, confirm that `SEARCHAPI_API_KEY` is set in the running backend and that the signed-in login email is listed in `SEARCHAPI_ALLOWED_ACCOUNT_EMAILS`, then restart the backend. If a search fails, check the backend log for `LinkedIn job search failed`. Status 401 means SearchApi rejected the key; for other statuses, check your SearchApi account's plan and usage.
+
+## Email sync is not available for an account
+
+Gmail sync is off for every account until an administrator enables it. The Email sync page explains this and offers no connect action. An administrator turns it on from **User accounts** with the account's **Email sync** switch. Accounts connected before this setting existed also need an administrator to turn it on; their stored connection is unchanged. If an administrator turns it off, automatic synchronization stops and manual synchronization returns an error until it is enabled again.
+
 ## Automatic Gmail synchronization does not run
 
 Check `docker compose ps redis gmail-worker backend`. Verify `REDIS_URL` uses the Compose service hostname (`redis://redis:6379`), inspect worker logs with `docker compose logs gmail-worker`, and confirm Gmail is still connected. The API recreates enabled schedules after restart; a warning on the Gmail page means the worker will retry temporary failures with exponential backoff.
@@ -107,6 +125,10 @@ If an intended administrator cannot sign up, that is expected: allowlisted admin
 A `429` response means the account or network address exceeded its temporary login allowance. Respect the response's `Retry-After` seconds instead of repeatedly retrying. A `503` response with the same header means Redis protection is unavailable; login, signup, and recovery email endpoints fail closed until the backend can reach Redis again. Confirm Redis is healthy and `REDIS_URL` is reachable from the backend, and inspect only sanitized `auth.*.protection_unavailable` events. Do not print raw usernames, passwords, or Redis connection strings while investigating.
 
 Password reset and verification resend requests share a separate recovery budget. A `429` from either endpoint can be caused by the normalized email or the originating network address; wait for `Retry-After` rather than switching endpoints or repeatedly retrying.
+
+## Signed out after closing the browser
+
+This is expected when Remember me was not selected at sign-in: the session cookie belongs to the browser session. Select Remember me on the sign-in page to stay signed in on that device across browser restarts. A remembered session also ends after 30 days without use, and signing out ends it immediately. On shared computers, leave Remember me unchecked and sign out when finished.
 
 ## Data after restart
 

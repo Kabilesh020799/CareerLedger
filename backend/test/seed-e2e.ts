@@ -1,18 +1,5 @@
-import "dotenv/config";
 import { PrismaPg } from "@prisma/adapter-pg";
-import { PrismaClient } from "./generated/prisma/client";
-import { hash } from "bcryptjs";
-import { firstConfiguredDemoUser } from "./config/demo-user";
-
-const connectionString = process.env.DATABASE_URL;
-
-if (!connectionString) {
-  throw new Error("DATABASE_URL is not configured");
-}
-
-const prisma = new PrismaClient({
-  adapter: new PrismaPg({ connectionString }),
-});
+import { PrismaClient } from "../src/generated/prisma/client";
 
 const demoApplications = [
   {
@@ -93,51 +80,34 @@ const demoApplications = [
 ];
 
 async function main() {
-  if (!firstConfiguredDemoUser) {
-    throw new Error("Demo data seeding requires a configured demo user");
+  const connectionString = process.env.DATABASE_URL;
+  if (!connectionString || !URL.canParse(connectionString) || !new URL(connectionString).pathname.endsWith("_test")) {
+    throw new Error("Browser-test fixtures require a database name ending in _test");
   }
-  const passwordHash = await hash(firstConfiguredDemoUser.password, 12);
-  const demoUser = await prisma.user.upsert({
-    where: { username: firstConfiguredDemoUser.username },
-    create: {
-      username: firstConfiguredDemoUser.username,
-      passwordHash,
-      email: firstConfiguredDemoUser.email,
-      name: firstConfiguredDemoUser.name,
-    },
-    update: {
-      passwordHash,
-      email: firstConfiguredDemoUser.email,
-      name: firstConfiguredDemoUser.name,
-    },
-  });
 
-  const result = await prisma.application.createMany({
-    data: demoApplications.map((application) => ({
-      ...application,
-      userId: demoUser.id,
-    })),
-    skipDuplicates: true,
-  });
+  const { firstConfiguredDemoUser } = await import("../src/config/demo-user.js");
+  const { bootstrapConfiguredDemoUsers } = await import("../src/services/demo-user-bootstrap.service.js");
+  if (!firstConfiguredDemoUser) {
+    throw new Error("Browser-test fixtures require a configured test user");
+  }
 
-  const claimed = await prisma.application.updateMany({
-    where: {
-      id: { in: demoApplications.map(({ id }) => id) },
-      userId: null,
-    },
-    data: { userId: demoUser.id },
-  });
-
-  console.log(
-    `Seed complete: demo user ready; ${result.count} application(s) created and ${claimed.count} legacy demo application(s) assigned.`,
-  );
+  const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString }) });
+  try {
+    await bootstrapConfiguredDemoUsers(prisma);
+    const { id: userId } = await prisma.user.findUniqueOrThrow({
+      where: { username: firstConfiguredDemoUser.username },
+      select: { id: true },
+    });
+    await prisma.application.createMany({
+      data: demoApplications.map((application) => ({ ...application, userId })),
+      skipDuplicates: true,
+    });
+  } finally {
+    await prisma.$disconnect();
+  }
 }
 
-main()
-  .catch((error: unknown) => {
-    console.error("Database seed failed", error);
-    process.exitCode = 1;
-  })
-  .finally(async () => {
-    await prisma.$disconnect();
-  });
+main().catch((error: unknown) => {
+  console.error("Browser-test fixture setup failed", error);
+  process.exitCode = 1;
+});

@@ -17,6 +17,7 @@ import { LoadingSkeleton } from '../components/ui/LoadingSkeleton'
 import { PageHeader } from '../components/ui/PageHeader'
 
 const authorizationErrors: Record<string, string> = {
+  access: 'Email sync is not enabled for your account. Ask an administrator to enable it.',
   denied: 'Gmail access was not approved.',
   oauth: 'Google could not complete Gmail authorization. Please try again.',
   state: 'Gmail authorization expired or could not be verified. Please try again.',
@@ -34,6 +35,7 @@ export function GmailSyncPage() {
   const resumeVersionsQuery = useResumeVersions()
   const [searchParams] = useSearchParams()
   const authorizationError = searchParams.get('error')
+  const syncAllowed = Boolean(statusQuery.data?.accessEnabled)
   const automaticSync = statusQuery.data?.automaticSync ?? {
     enabled: false,
     intervalMinutes: 60 as GmailSyncInterval,
@@ -100,7 +102,19 @@ export function GmailSyncPage() {
         </Alert.Root>
       )}
 
-      {statusQuery.isSuccess && statusQuery.data.configured && !statusQuery.data.connected && (
+      {statusQuery.isSuccess && statusQuery.data.configured && !syncAllowed && (
+        <Alert.Root status="info" borderRadius="lg">
+          <Alert.Indicator />
+          <Alert.Content>
+            <Alert.Title>Email sync is not enabled for your account</Alert.Title>
+            <Alert.Description>
+              An administrator enables Gmail sync for selected accounts. Nothing is connected or synchronized for your account until it is enabled.
+            </Alert.Description>
+          </Alert.Content>
+        </Alert.Root>
+      )}
+
+      {statusQuery.isSuccess && statusQuery.data.configured && syncAllowed && !statusQuery.data.connected && (
         <Stack bg="bg.panel" borderColor="border" borderRadius="xl" borderWidth="1px" gap="4" p={{ base: '6', md: '8' }}>
           <Heading as="h3" size="lg">Connect Gmail</Heading>
           <Text color="fg.muted">
@@ -112,7 +126,7 @@ export function GmailSyncPage() {
         </Stack>
       )}
 
-      {statusQuery.isSuccess && statusQuery.data.connected && (
+      {statusQuery.isSuccess && syncAllowed && statusQuery.data.connected && (
         <Stack bg="bg.panel" borderColor="border" borderRadius="xl" borderWidth="1px" gap="5" p={{ base: '6', md: '8' }}>
           <Stack gap="1">
             <Heading as="h3" size="lg">Connected account</Heading>
@@ -250,7 +264,7 @@ export function GmailSyncPage() {
         </Stack>
       )}
 
-      {statusQuery.isSuccess && statusQuery.data.connected && (
+      {statusQuery.isSuccess && syncAllowed && statusQuery.data.connected && (
         <Stack gap="4">
           <Stack gap="1">
             <Heading as="h3" size="xl">Pending Gmail updates</Heading>

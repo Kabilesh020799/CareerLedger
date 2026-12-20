@@ -10,6 +10,8 @@ const ApplicationBoardPage = lazy(() => import('./pages/ApplicationBoardPage').t
 const ArchivedApplicationsPage = lazy(() => import('./pages/ArchivedApplicationsPage').then((module) => ({ default: module.ArchivedApplicationsPage })))
 const ApplicationsPage = lazy(() => import('./pages/ApplicationsPage').then((module) => ({ default: module.ApplicationsPage })))
 const DashboardPage = lazy(() => import('./pages/DashboardPage').then((module) => ({ default: module.DashboardPage })))
+const JobScanPage = lazy(() => import('./pages/JobScanPage').then((module) => ({ default: module.JobScanPage })))
+const LinkedInJobsPage = lazy(() => import('./pages/LinkedInJobsPage').then((module) => ({ default: module.LinkedInJobsPage })))
 const EditApplicationPage = lazy(() => import('./pages/EditApplicationPage').then((module) => ({ default: module.EditApplicationPage })))
 const NewApplicationPage = lazy(() => import('./pages/NewApplicationPage').then((module) => ({ default: module.NewApplicationPage })))
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage').then((module) => ({ default: module.NotFoundPage })))
@@ -41,6 +43,8 @@ function App() {
         <Route element={<AppLayout />}>
           <Route index element={<Navigate to="/applications" replace />} />
           <Route path="dashboard" element={load(<DashboardPage />)} />
+          <Route path="job-scan" element={load(<JobScanPage />)} />
+          <Route path="linkedin-jobs" element={load(<LinkedInJobsPage />)} />
           <Route path="board" element={load(<ApplicationBoardPage />)} />
           <Route path="archive" element={load(<ArchivedApplicationsPage />)} />
           <Route path="resumes" element={load(<ResumeVersionsPage />)} />

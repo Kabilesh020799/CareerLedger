@@ -102,6 +102,28 @@ describe('GmailSyncPage', () => {
     expect(screen.queryByRole('link', { name: 'Authorize Gmail' })).not.toBeInTheDocument()
   })
 
+  it('explains that an administrator must enable Gmail sync before connecting', () => {
+    vi.mocked(useGmailStatus).mockReturnValue({
+      isPending: false,
+      isError: false,
+      isSuccess: true,
+      data: {
+        configured: true,
+        accessEnabled: false,
+        connected: false,
+        gmailEmail: null,
+        lastSyncedAt: null,
+        synchronizedMessages: 0,
+        automaticSync: { enabled: false, intervalMinutes: 60, lastAttemptAt: null, lastError: null },
+      },
+    } as never)
+
+    renderPage()
+
+    expect(screen.getByText('Email sync is not enabled for your account')).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Authorize Gmail' })).not.toBeInTheDocument()
+  })
+
   it('offers authorization without exposing credentials', () => {
     vi.mocked(useGmailStatus).mockReturnValue({
       isPending: false,
@@ -109,6 +131,7 @@ describe('GmailSyncPage', () => {
       isSuccess: true,
       data: {
         configured: true,
+        accessEnabled: true,
         connected: false,
         gmailEmail: null,
         lastSyncedAt: null,
@@ -134,6 +157,7 @@ describe('GmailSyncPage', () => {
       isSuccess: true,
       data: {
         configured: true,
+        accessEnabled: true,
         connected: true,
         gmailEmail: 'gmail@example.com',
         lastSyncedAt: '2026-08-09T21:00:00.000Z',
@@ -173,6 +197,7 @@ describe('GmailSyncPage', () => {
       isSuccess: true,
       data: {
         configured: true,
+        accessEnabled: true,
         connected: true,
         gmailEmail: 'gmail@example.com',
         lastSyncedAt: null,
@@ -201,6 +226,7 @@ describe('GmailSyncPage', () => {
       isSuccess: true,
       data: {
         configured: true,
+        accessEnabled: true,
         connected: true,
         gmailEmail: 'gmail@example.com',
         lastSyncedAt: null,
@@ -226,6 +252,7 @@ describe('GmailSyncPage', () => {
       isSuccess: true,
       data: {
         configured: true,
+        accessEnabled: true,
         connected: true,
         gmailEmail: 'gmail@example.com',
         lastSyncedAt: null,
@@ -301,6 +328,7 @@ describe('GmailSyncPage', () => {
       isSuccess: true,
       data: {
         configured: true,
+        accessEnabled: true,
         connected: true,
         gmailEmail: 'gmail@example.com',
         lastSyncedAt: null,
@@ -370,6 +398,7 @@ describe('GmailSyncPage', () => {
       isSuccess: true,
       data: {
         configured: true,
+        accessEnabled: true,
         connected: true,
         gmailEmail: 'gmail@example.com',
         lastSyncedAt: null,

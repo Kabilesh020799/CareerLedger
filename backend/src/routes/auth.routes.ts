@@ -54,7 +54,7 @@ authRouter.post("/signup", (req, res, next) => {
  *   post:
  *     tags: [Authentication]
  *     summary: Sign in with username and password
- *     description: Applies Redis-backed account and network limits before credential verification. Redis protection outages fail closed without attempting authentication.
+ *     description: Applies Redis-backed account and network limits before credential verification. Redis protection outages fail closed without attempting authentication. When rememberMe is true, the session cookie persists across browser restarts and slides forward while in use, expiring after 30 days of inactivity; otherwise it ends when the browser session closes.
  *     requestBody:
  *       required: true
  *       content:
@@ -65,6 +65,7 @@ authRouter.post("/signup", (req, res, next) => {
  *             properties:
  *               username: { type: string }
  *               password: { type: string, format: password }
+ *               rememberMe: { type: boolean, default: false }
  *     responses:
  *       200: { description: Signed in and session created }
  *       401: { description: Invalid credentials }
@@ -152,6 +153,9 @@ authRouter.get("/google", (req, res, next) => {
     return;
   }
 
+  // Passport regenerates the session on sign-in, so the choice is kept here and
+  // applied in the callback once the new session exists.
+  req.session.rememberMeRequested = req.query.rememberMe === "true";
   passport.authenticate("google", { scope: ["profile", "email"] })(req, res, next);
 });
 
@@ -161,6 +165,8 @@ authRouter.get("/google/callback", (req, res, next) => {
     return;
   }
 
+  res.locals.rememberMe = req.session.rememberMeRequested === true;
+  delete req.session.rememberMeRequested;
   passport.authenticate("google", {
     failureRedirect: `${authConfig.frontendUrl}/login?error=oauth`,
   })(req, res, next);

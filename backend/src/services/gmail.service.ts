@@ -17,14 +17,26 @@ import type { UpdateGmailScheduleInput } from "../validators/gmail-schedule.vali
 export class GmailNotConfiguredError extends Error {}
 export class GmailNotConnectedError extends Error {}
 export class GmailQueueUnavailableError extends Error {}
+/** Raised when an administrator has not enabled Gmail sync for the signed-in account. */
+export class GmailAccessDeniedError extends Error {}
 
 const CURRENT_GMAIL_CLASSIFICATION_VERSION = 4;
+
+/** Returns whether an administrator has enabled Gmail sync for this account. */
+async function hasSyncAccess(userId: string) {
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { gmailSyncEnabled: true },
+  });
+  return Boolean(user?.gmailSyncEnabled);
+}
 
 export const gmailService = {
   async status(userId: string) {
     if (!isGmailConfigured) {
       return {
         configured: false,
+        accessEnabled: false,
         connected: false,
         gmailEmail: null,
         lastSyncedAt: null,
@@ -33,21 +45,25 @@ export const gmailService = {
       };
     }
 
-    const connection = await prisma.gmailConnection.findUnique({
-      where: { userId },
-      select: {
-        gmailEmail: true,
-        lastSyncedAt: true,
-        autoSyncEnabled: true,
-        autoSyncIntervalMins: true,
-        lastAutoSyncAttemptAt: true,
-        lastAutoSyncError: true,
-        _count: { select: { messages: true } },
-      },
-    });
+    const [accessEnabled, connection] = await Promise.all([
+      hasSyncAccess(userId),
+      prisma.gmailConnection.findUnique({
+        where: { userId },
+        select: {
+          gmailEmail: true,
+          lastSyncedAt: true,
+          autoSyncEnabled: true,
+          autoSyncIntervalMins: true,
+          lastAutoSyncAttemptAt: true,
+          lastAutoSyncError: true,
+          _count: { select: { messages: true } },
+        },
+      }),
+    ]);
 
     return {
       configured: true,
+      accessEnabled,
       connected: Boolean(connection),
       gmailEmail: connection?.gmailEmail ?? null,
       lastSyncedAt: connection?.lastSyncedAt?.toISOString() ?? null,
@@ -59,6 +75,13 @@ export const gmailService = {
         lastError: connection?.lastAutoSyncError ?? null,
       },
     };
+  },
+
+  /** Rejects Gmail sync for accounts that an administrator has not enabled. */
+  async ensureSyncAccess(userId: string) {
+    if (!(await hasSyncAccess(userId))) {
+      throw new GmailAccessDeniedError("Gmail sync is not enabled for this account");
+    }
   },
 
   beginAuthorization(loginHint: string) {
@@ -274,6 +297,7 @@ export const gmailService = {
   /** Validates the connection before handing manual synchronization to the worker. */
   async requestSynchronization(userId: string) {
     ensureConfigured();
+    await this.ensureSyncAccess(userId);
     const connection = await prisma.gmailConnection.findUnique({
       where: { userId },
       select: { id: true },
@@ -299,6 +323,7 @@ export const gmailService = {
 
   async updateSchedule(userId: string, input: UpdateGmailScheduleInput) {
     ensureConfigured();
+    await this.ensureSyncAccess(userId);
     const connection = await prisma.gmailConnection.findUnique({
       where: { userId },
       select: { id: true },

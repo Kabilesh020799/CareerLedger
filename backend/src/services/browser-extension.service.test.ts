@@ -8,6 +8,8 @@ const prismaMock = vi.hoisted(() => ({
   application: { create: vi.fn() },
 }));
 vi.mock("../config/prisma", () => ({ prisma: prismaMock }));
+const sheetSync = vi.hoisted(() => ({ scheduleApplicationSheetSync: vi.fn() }));
+vi.mock("./application-sheet.service", () => sheetSync);
 
 import { browserExtensionService } from "./browser-extension.service";
 
@@ -51,6 +53,7 @@ describe("browserExtensionService", () => {
       skills: ["TypeScript", "PostgreSQL"], experienceRequirements: "3+ years", salaryMin: 90000,
       salaryMax: 120000, salaryCurrency: "CAD", salaryPeriod: "YEAR", workMode: "HYBRID",
     }) });
+    expect(sheetSync.scheduleApplicationSheetSync).toHaveBeenCalledWith("user-1");
   });
 
   it("places a captured application in the active legacy sprint", async () => {

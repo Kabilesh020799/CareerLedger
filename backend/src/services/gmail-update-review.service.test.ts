@@ -25,6 +25,8 @@ const { prismaMock, transactionMock } = vi.hoisted(() => {
 });
 
 vi.mock("../config/prisma", () => ({ prisma: prismaMock }));
+const sheetSync = vi.hoisted(() => ({ scheduleApplicationSheetSync: vi.fn() }));
+vi.mock("./application-sheet.service", () => sheetSync);
 
 import {
   buildGmailUpdateSuggestion,
@@ -202,6 +204,7 @@ describe("gmailUpdateReviewService", () => {
         occurredAt: pendingReview.receivedAt,
       },
     });
+    expect(sheetSync.scheduleApplicationSheetSync).toHaveBeenCalledWith("user-1");
     expect(transactionMock.gmailUpdateReview.update).toHaveBeenCalledWith({
       where: { id: "review-1" },
       data: {
@@ -252,6 +255,7 @@ describe("gmailUpdateReviewService", () => {
         description: "Application created from a confirmed Gmail update",
       }),
     });
+    expect(sheetSync.scheduleApplicationSheetSync).toHaveBeenCalledWith("user-1");
   });
 
   it("creates a Gmail application with an owned resume tag and attachment atomically", async () => {

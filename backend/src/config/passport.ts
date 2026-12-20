@@ -11,6 +11,7 @@ const publicUserSelect = {
   name: true,
   avatarUrl: true,
   emailVerifiedAt: true,
+  gmailSyncEnabled: true,
 } as const;
 
 passport.serializeUser((user, done) => done(null, user.id));

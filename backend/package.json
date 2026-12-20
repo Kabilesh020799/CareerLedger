@@ -5,6 +5,7 @@
   "main": "dist/server.js",
   "scripts": {
     "dev": "tsx watch src/server.ts",
+    "dev:worker": "tsx watch src/gmail-sync-worker.ts",
     "db:generate": "prisma generate",
     "prebuild": "npm run db:generate",
     "build": "tsc",
@@ -17,9 +18,9 @@
     "typecheck:ci": "tsc --noEmit",
     "db:migrate": "prisma migrate deploy",
     "db:migrate-resumes": "node dist/migrate-application-resumes.js",
-    "db:seed": "prisma db seed",
-    "db:seed:runtime": "node dist/seed.js",
-    "db:bootstrap-user": "node dist/bootstrap-user.js"
+    "db:bootstrap-user": "node dist/bootstrap-user.js",
+    "sheet:sync": "node dist/sync-application-sheet.js",
+    "sheet:sync:dev": "tsx src/sync-application-sheet.ts"
   },
   "keywords": [],
   "author": "",
@@ -37,6 +38,7 @@
     "dotenv": "^17.4.2",
     "express": "^5.2.1",
     "express-session": "^1.19.0",
+    "google-auth-library": "^11.4.0",
     "helmet": "^8.3.0",
     "ioredis": "^6.0.0",
     "multer": "^2.2.0",

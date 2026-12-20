@@ -35,6 +35,7 @@ describe('Gmail hooks', () => {
   it('loads Gmail connection status', async () => {
     vi.mocked(gmailService.status).mockResolvedValue({
       configured: true,
+      accessEnabled: true,
       connected: false,
       gmailEmail: null,
       lastSyncedAt: null,

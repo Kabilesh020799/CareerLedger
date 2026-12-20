@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const prismaMock = vi.hoisted(() => ({
+  user: { findUnique: vi.fn() },
   gmailConnection: { findUnique: vi.fn(), update: vi.fn(), updateMany: vi.fn() },
 }));
 const gmailServiceMock = vi.hoisted(() => ({ synchronize: vi.fn() }));
@@ -18,11 +19,32 @@ vi.mock("./gmail-api.service", () => ({
 import { processGmailSyncJob } from "./gmail-sync-job.service";
 
 describe("processGmailSyncJob", () => {
-  beforeEach(() => vi.clearAllMocks());
+  beforeEach(() => {
+    vi.clearAllMocks();
+    prismaMock.user.findUnique.mockResolvedValue({ gmailSyncEnabled: true });
+  });
 
   it("skips users whose automatic schedule was disabled", async () => {
     prismaMock.gmailConnection.findUnique.mockResolvedValue({ autoSyncEnabled: false });
     await processGmailSyncJob("user-1");
+    expect(gmailServiceMock.synchronize).not.toHaveBeenCalled();
+  });
+
+  it("skips automatic jobs once an administrator has removed Gmail sync access", async () => {
+    prismaMock.user.findUnique.mockResolvedValue({ gmailSyncEnabled: false });
+    prismaMock.gmailConnection.findUnique.mockResolvedValue({ autoSyncEnabled: true });
+
+    await expect(processGmailSyncJob("user-1")).resolves.toBeUndefined();
+    expect(gmailServiceMock.synchronize).not.toHaveBeenCalled();
+    expect(prismaMock.gmailConnection.update).not.toHaveBeenCalled();
+  });
+
+  it("fails manual jobs without retrying once access has been removed", async () => {
+    prismaMock.user.findUnique.mockResolvedValue({ gmailSyncEnabled: false });
+
+    await expect(processGmailSyncJob("user-1", "manual")).rejects.toThrow(
+      "Gmail sync is not enabled for this account",
+    );
     expect(gmailServiceMock.synchronize).not.toHaveBeenCalled();
   });
 

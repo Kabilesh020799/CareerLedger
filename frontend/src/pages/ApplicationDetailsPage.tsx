@@ -12,7 +12,8 @@ import { getApiErrorMessage } from '../utils/apiError'
 import { LoadingSkeleton, Surface } from '../components/ui/LoadingSkeleton'
 import { useMoveApplication } from '../hooks/useMoveApplication'
 import { applicationStatuses, type ApplicationStatus } from '../types/application'
-import { BellPlus, MessageSquarePlus } from 'lucide-react'
+import { ApplicationSchedule } from '../components/calendar/ApplicationSchedule'
+import { BellPlus, CalendarPlus, MessageSquarePlus } from 'lucide-react'
 import { CustomSelect } from '../components/ui/CustomSelect'
 import { isHttpOrHttpsUrl } from '../utils/externalUrl'
 
@@ -92,6 +93,7 @@ export function ApplicationDetailsPage() {
           <Flex gap="2" wrap="wrap">
             <Button asChild size="sm" variant="outline"><a href="#timeline"><MessageSquarePlus aria-hidden size={17} />Add note</a></Button>
             <Button asChild size="sm" variant="outline"><a href="#reminders"><BellPlus aria-hidden size={17} />Add reminder</a></Button>
+            <Button asChild size="sm" variant="outline"><a href="#schedule"><CalendarPlus aria-hidden size={17} />Schedule event</a></Button>
           </Flex>
         </Flex>
       </Surface>
@@ -139,6 +141,8 @@ export function ApplicationDetailsPage() {
           {application.coverLetterAttachment && <Detail label="Attached cover letter"><Stack align="start" gap="2"><Text fontWeight="medium">{application.coverLetterAttachment.fileName}</Text><Button loading={downloadCoverLetter.isPending} onClick={() => downloadCoverLetter.mutate({ applicationId: application.id, fileName: application.coverLetterAttachment!.fileName })} size="sm" variant="outline">Download cover letter</Button>{downloadCoverLetter.isError && <Text color="fg.error" fontSize="sm">{getApiErrorMessage(downloadCoverLetter.error, 'Unable to download cover letter.')}</Text>}</Stack></Detail>}
         </SimpleGrid>
       </Surface>}
+
+          <Box id="schedule" scrollMarginTop="6rem"><ApplicationSchedule applicationId={application.id} /></Box>
 
           <Box id="reminders" scrollMarginTop="6rem"><ApplicationReminders applicationId={application.id} /></Box>
         </Stack>

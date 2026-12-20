@@ -141,7 +141,6 @@ jobs:
           DATABASE_URL: postgresql://jobtracker:jobtracker_dev@postgres:5432/jobtracker_test
           REDIS_URL: redis://redis:6379
           SESSION_SECRET: browser-test-session-secret-with-32-characters
-          SEED_DEMO_DATA: "true"
         run: npm run test:e2e -- --shard=${{ matrix.shard }}/2
       - name: Upload browser failure artifacts
         if: failure()

@@ -14,6 +14,16 @@ export async function processGmailSyncJob(
   trigger: GmailSyncJobTrigger = "automatic",
   attemptedAt = new Date(),
 ) {
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { gmailSyncEnabled: true },
+  });
+  if (!user?.gmailSyncEnabled) {
+    // Access removed by an administrator after this job was queued.
+    if (trigger === "automatic") return;
+    throw new UnrecoverableError("Gmail sync is not enabled for this account");
+  }
+
   if (trigger === "automatic") {
     const connection = await prisma.gmailConnection.findUnique({
       where: { userId },

@@ -71,6 +71,7 @@ vi.mock("./services/auth-recovery-abuse-protection.service", () => ({
 }));
 
 import { createApp } from "./app";
+import { credentialAuthService } from "./services/credential-auth.service";
 import { authRecoveryAbuseProtectionService } from "./services/auth-recovery-abuse-protection.service";
 import { loginAbuseProtectionService } from "./services/login-abuse-protection.service";
 import { signupAbuseProtectionService } from "./services/signup-abuse-protection.service";
@@ -184,6 +185,65 @@ describe("authentication API boundary", () => {
     expect(response.status).toBe(201);
     expect(response.body.user).toMatchObject({ username: "new_user", email: "person@example.com" });
     expect(response.headers["set-cookie"]?.[0]).toContain("job-tracker-session");
+  });
+
+  describe("remember me sign-in", () => {
+    const authenticatedUser: NonNullable<Awaited<ReturnType<typeof credentialAuthService.authenticate>>> = {
+      id: "user-1",
+      username: "demo",
+      email: "demo@example.com",
+      name: "Demo User",
+      avatarUrl: null,
+      emailVerifiedAt: null,
+      gmailSyncEnabled: false,
+    };
+
+    function sessionCookie(setCookie: string[] | string | undefined) {
+      const cookies = Array.isArray(setCookie) ? setCookie : [setCookie ?? ""];
+      return cookies.find((cookie) => cookie.startsWith("job-tracker-session=")) ?? "";
+    }
+
+    it("keeps the session cookie across browser restarts when remember me is selected", async () => {
+      vi.spyOn(credentialAuthService, "authenticate").mockResolvedValueOnce(authenticatedUser);
+
+      const response = await request(app)
+        .post("/api/auth/login")
+        .send({ username: "demo", password: "ValidTestPassword1", rememberMe: true });
+
+      expect(response.status).toBe(200);
+      const cookie = sessionCookie(response.headers["set-cookie"]);
+      const expires = /Expires=([^;]+)/.exec(cookie)?.[1];
+      expect(expires).toBeDefined();
+      const daysUntilExpiry = (new Date(expires!).getTime() - Date.now()) / (24 * 60 * 60 * 1000);
+      expect(daysUntilExpiry).toBeGreaterThan(29);
+      expect(daysUntilExpiry).toBeLessThanOrEqual(30);
+    });
+
+    it.each([
+      ["unchecked", { rememberMe: false }],
+      ["omitted", {}],
+    ])("ends the session cookie with the browser session when remember me is %s", async (_label, options) => {
+      vi.spyOn(credentialAuthService, "authenticate").mockResolvedValueOnce(authenticatedUser);
+
+      const response = await request(app)
+        .post("/api/auth/login")
+        .send({ username: "demo", password: "ValidTestPassword1", ...options });
+
+      expect(response.status).toBe(200);
+      const cookie = sessionCookie(response.headers["set-cookie"]);
+      expect(cookie).toContain("job-tracker-session=");
+      expect(cookie).not.toContain("Max-Age=");
+      expect(cookie).not.toContain("Expires=");
+    });
+
+    it("rejects a non-boolean remember me value as invalid credentials input", async () => {
+      const response = await request(app)
+        .post("/api/auth/login")
+        .send({ username: "demo", password: "ValidTestPassword1", rememberMe: "yes" });
+
+      expect(response.status).toBe(401);
+      expect(response.body).toEqual({ error: "Invalid username or password" });
+    });
   });
 
   it("rejects invalid signup details before creating an account", async () => {

@@ -18,6 +18,25 @@ Feature: Calendar integration
       | event    |
       | reminder |
 
+  Scenario: Schedule an interview under an application
+    Given I own an application
+    When I add an event with a title and start time in that application's schedule
+    Then the event should appear in that application's schedule
+    And it should appear on the Calendar page on its start date
+    And it should be included in calendar exports
+    And other applications' schedules should not show it
+
+  Scenario: Reject an application schedule item without required details
+    Given I own an application
+    When I add a schedule item without a title or start time
+    Then I should see a validation error
+    And no calendar item should be created
+
+  Scenario: Remove a scheduled item with its application
+    Given I own an application with a scheduled event
+    When I delete that application
+    Then its scheduled event should no longer appear in my calendar
+
   Scenario: Download a calendar snapshot
     Given I am signed in
     When I export my calendar

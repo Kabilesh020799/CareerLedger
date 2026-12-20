@@ -4,7 +4,8 @@
 #   2. Redis (Homebrew, port 6379) if not running
 #   3. Prisma migrations (idempotent)
 #   4. Backend API (port 3000) if not running
-#   5. Frontend dev server (port 5173) if not running
+#   5. Background worker (Gmail sync, reminders, application sheet) if not running
+#   6. Frontend dev server (port 5173) if not running
 # Logs go to ~/.careerledger-logs. Re-running is safe; running services are reused.
 
 set -euo pipefail
@@ -35,6 +36,26 @@ port_in_use() {
 }
 
 log() { printf '[start-local] %s\n' "$*"; }
+
+# Ensure a KEY=VALUE line exists in an env file. Existing values are left alone so
+# a deliberate local choice is never overwritten; missing lines are appended.
+ensure_env_line() {
+  local file="$1" key="$2" value="$3"
+  touch "$file"
+  if ! grep -q "^${key}=" "$file"; then
+    # Guarantee the existing content ends with a newline before appending.
+    if [ -s "$file" ] && [ "$(tail -c 1 "$file" | od -An -c | tr -d ' ')" != '\n' ]; then
+      printf '\n' >>"$file"
+    fi
+    printf '%s=%s\n' "$key" "$value" >>"$file"
+    log "Added $key to ${file##*/}"
+  fi
+}
+
+# Local development configuration (git-ignored files).
+ensure_env_line "$ROOT/backend/.env" ENABLE_PASSWORD_LOGIN true
+ensure_env_line "$ROOT/frontend/.env" VITE_API_URL http://localhost:3000/api
+ensure_env_line "$ROOT/frontend/.env" VITE_ENABLE_PASSWORD_LOGIN true
 
 # 1. PostgreSQL
 if "$PG_BIN/pg_isready" -h 127.0.0.1 -p "$PG_PORT" >/dev/null 2>&1; then
@@ -72,7 +93,16 @@ else
     >"$LOG_DIR/backend.log" 2>&1 </dev/null &
 fi
 
-# 5. Frontend
+# 5. Background worker
+if pgrep -f "src/gmail-sync-worker.ts" >/dev/null 2>&1; then
+  log "Background worker already running"
+else
+  log "Starting background worker (log: $LOG_DIR/worker.log)"
+  DATABASE_URL="$DATABASE_URL" nohup bash -c "cd '$ROOT/backend' && exec npm run dev:worker" \
+    >"$LOG_DIR/worker.log" 2>&1 </dev/null &
+fi
+
+# 6. Frontend
 if port_in_use 5173; then
   log "Frontend already running on 5173"
 else
@@ -87,4 +117,4 @@ for _ in $(seq 1 30); do
   sleep 1
 done
 
-log "Ready: frontend http://127.0.0.1:5173  |  backend http://127.0.0.1:3000"
+log "Ready: open http://localhost:5173  (API: http://localhost:3000/api)"

@@ -40,13 +40,14 @@ services:
       NODE_ENV: production
       APP_VERSION: ${IMAGE_TAG}
       APP_COMMIT_SHA: ${APP_COMMIT_SHA:-unknown}
-      SEED_DEMO_DATA: "false"
       SESSION_SECRET: ${SESSION_SECRET:?SESSION_SECRET is required}
       ENABLE_PASSWORD_LOGIN: "true"
       BOOTSTRAP_USER: "true"
       REDIS_URL: redis://redis:6379
     env_file:
       - .auth.env
+      - path: .job-scan.env
+        required: false
     depends_on:
       postgres:
         condition: service_healthy

@@ -1,5 +1,6 @@
 .env
 deploy/.auth.env
+deploy/.job-scan.env
 
 # Terraform local state, plans, provider downloads, and private inputs
 **/.terraform/*

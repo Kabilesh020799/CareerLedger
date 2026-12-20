@@ -22,6 +22,13 @@ Feature: Automatically synchronize Gmail
     Then the job should retry with exponential backoff
     And the last successful synchronization cursor should remain unchanged
 
+  Scenario: Require administrator-enabled access before scheduling
+    Given my Gmail account is connected
+    And an administrator has not enabled Gmail sync for my account
+    When I try to enable automatic synchronization
+    Then the request should be rejected
+    And no synchronization should be scheduled for my account
+
   Scenario: Disable automatic synchronization
     Given automatic Gmail synchronization is enabled
     When I disable automatic synchronization

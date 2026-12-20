@@ -20,7 +20,6 @@ if grep -q 'pull_policy:' "$TEST_DIRECTORY/app/compose.production.yml"; then
 fi
 grep -q 'ENABLE_PASSWORD_LOGIN: "true"' "$TEST_DIRECTORY/app/compose.production.yml"
 grep -q 'BOOTSTRAP_USER: "true"' "$TEST_DIRECTORY/app/compose.production.yml"
-grep -q 'SEED_DEMO_DATA: "false"' "$TEST_DIRECTORY/app/compose.production.yml"
 
 cat > "$TEST_DIRECTORY/bin/docker" <<'SCRIPT'
 #!/usr/bin/env sh

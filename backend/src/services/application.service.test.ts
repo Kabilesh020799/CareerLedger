@@ -41,6 +41,8 @@ const { prismaMock, transactionMock } = vi.hoisted(() => {
 });
 
 vi.mock("../config/prisma", () => ({ prisma: prismaMock }));
+const sheetSync = vi.hoisted(() => ({ scheduleApplicationSheetSync: vi.fn() }));
+vi.mock("./application-sheet.service", () => sheetSync);
 
 const applicationResumeStorageServiceMock = vi.hoisted(() => ({
   processQueuedDeletion: vi.fn(),
@@ -181,6 +183,7 @@ describe("application ownership", () => {
       },
       include: applicationInclude,
     });
+    expect(sheetSync.scheduleApplicationSheetSync).toHaveBeenCalledWith("user-1");
   });
 
   it("connects a newly created application to the active legacy sprint", async () => {
@@ -351,6 +354,7 @@ describe("application ownership", () => {
         toStatus: "INTERVIEW",
       },
     });
+    expect(sheetSync.scheduleApplicationSheetSync).toHaveBeenCalledWith("user-1");
   });
 
   it("replaces an attached resume using the edited role and company", async () => {

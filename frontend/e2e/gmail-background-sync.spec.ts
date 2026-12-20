@@ -8,6 +8,7 @@ test('runs a manual Gmail synchronization without holding one API request open',
   await page.route('**/api/gmail/status', (route) => route.fulfill({
     json: {
       configured: true,
+      accessEnabled: true,
       connected: true,
       gmailEmail: 'connected@example.com',
       lastSyncedAt: null,

@@ -2,6 +2,8 @@ import { createApp } from "./app";
 import { applicationResumeStorageService } from "./services/application-resume-storage.service";
 import { gmailSyncQueueService } from "./services/gmail-sync-queue.service";
 import { notificationQueueService } from "./services/notification-queue.service";
+import { applicationSheetQueueService } from "./services/application-sheet-queue.service";
+import { applicationSheetEnabled } from "./services/application-sheet.service";
 
 const port = Number(process.env.PORT) || 3000;
 
@@ -16,6 +18,9 @@ createApp().listen(port, () => {
     });
     void notificationQueueService.schedule().catch(() => {
       console.error("Unable to schedule reminder notification delivery");
+    });
+    void applicationSheetQueueService.schedule(applicationSheetEnabled()).catch(() => {
+      console.error("Unable to schedule application sheet synchronization");
     });
   }
 });

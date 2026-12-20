@@ -12,15 +12,10 @@ Feature: Persist application data
     And the backend health endpoint should respond successfully
     And the frontend should be available in the browser
 
-  Scenario: Load demo applications on first startup
-    Given the application database has been migrated
-    When the startup seed runs
-    Then representative applications should be available in the applications list
-
-  Scenario: Do not duplicate demo applications on restart
-    Given the demo applications already exist
-    When the application stack is restarted
-    Then each demo application should still appear exactly once
+  Scenario: Start with an empty application list on a fresh database
+    Given I start the application using a fresh database
+    When I sign in to a newly created account
+    Then the applications list should be empty
 
   Scenario: Initialize the production database on the first deployment
     Given a prepared production instance has no application environment file

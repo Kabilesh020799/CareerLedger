@@ -6,6 +6,7 @@ export interface AuthenticatedUser {
   avatarUrl: string | null
   emailVerifiedAt: string | null
   isAdmin: boolean
+  gmailSyncEnabled: boolean
 }
 
 export interface AuthSession {

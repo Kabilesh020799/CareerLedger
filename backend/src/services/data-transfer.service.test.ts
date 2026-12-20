@@ -12,6 +12,8 @@ const transactionMock = vi.hoisted(() => ({
 }));
 
 vi.mock("../config/prisma", () => ({ prisma: prismaMock }));
+const sheetSync = vi.hoisted(() => ({ scheduleApplicationSheetSync: vi.fn() }));
+vi.mock("./application-sheet.service", () => sheetSync);
 
 import { dataTransferService } from "./data-transfer.service";
 
@@ -87,6 +89,7 @@ describe("dataTransferService", () => {
     expect(transactionMock.application.create).toHaveBeenCalledWith(expect.objectContaining({
       data: expect.objectContaining({ company: "Beta", userId: "user-1", workspaceId: "workspace-1" }),
     }));
+    expect(sheetSync.scheduleApplicationSheetSync).toHaveBeenCalledWith("user-1");
   });
 
   it("deduplicates legacy records when importing into a personal workspace", async () => {

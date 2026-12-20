@@ -11,6 +11,7 @@ import { applicationResumeCreateData } from "./application-resume.service";
 import { applicationResumeStorageService } from "./application-resume-storage.service";
 import { applicationCoverLetterCreateData } from "./application-cover-letter.service";
 import { applicationAccess } from "./workspace-access.service";
+import { scheduleApplicationSheetSync } from "./application-sheet.service";
 
 export const applicationService = {
   async list(userId: string, workspaceId?: string) {
@@ -72,14 +73,14 @@ export const applicationService = {
     };
   },
 
-  create(
+  async create(
     userId: string,
     data: CreateApplicationInput,
     resume?: ApplicationResumeAttachmentInput,
     workspaceId?: string,
     coverLetter?: ApplicationCoverLetterAttachmentInput,
   ) {
-    return prisma.$transaction(async (transaction) => {
+    const created = await prisma.$transaction(async (transaction) => {
       const access = await applicationAccess(userId, workspaceId, true);
       const activeSprint = await transaction.sprint.findFirst({
         where: access.workspaceId
@@ -131,6 +132,8 @@ export const applicationService = {
         include: applicationInclude,
       });
     });
+    if (created) scheduleApplicationSheetSync(userId);
+    return created;
   },
 
   async findById(userId: string, id: string, workspaceId?: string) {
@@ -229,6 +232,7 @@ export const applicationService = {
     });
 
     if (result === null || result === false) return result;
+    if (data.status) scheduleApplicationSheetSync(userId);
     await Promise.all(result.storageKeysToDelete.map((key) => applicationResumeStorageService.processQueuedDeletion(key)));
     return result.application;
   },

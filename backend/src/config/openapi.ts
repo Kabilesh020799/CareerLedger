@@ -19,6 +19,8 @@ export const openApiDocument: OpenAPIV3.Document = {
     { name: "Cover Letters" },
     { name: "Reminders" },
     { name: "Dashboard" },
+    { name: "Job Scan" },
+    { name: "LinkedIn Jobs" },
     { name: "Gmail" },
     { name: "Browser Extension" },
     { name: "Notifications" },
@@ -41,6 +43,41 @@ export const openApiDocument: OpenAPIV3.Document = {
       extensionToken: { type: "http", scheme: "bearer", bearerFormat: "CareerLedger extension token" },
     },
     schemas: {
+      ScanJob: {
+        type: "object",
+        required: ["row", "company", "role", "dateFound", "location", "sourceUrl", "fitScore"],
+        properties: {
+          row: { type: "integer", minimum: 2, description: "Original row number within its spreadsheet tab." },
+          company: { type: "string" },
+          role: { type: "string" },
+          dateFound: { type: "string", nullable: true },
+          location: { type: "string", nullable: true },
+          sourceUrl: { type: "string", format: "uri", nullable: true },
+          fitScore: { type: "number", minimum: 0, maximum: 5, nullable: true, description: "Score from the tab's Fit Score column, when present." },
+        },
+      },
+      ScanTab: {
+        type: "object",
+        required: ["id", "title", "jobs"],
+        properties: {
+          id: { type: "integer", description: "Google Sheets tab ID." },
+          title: { type: "string", description: "Spreadsheet tab name." },
+          jobs: { type: "array", items: { $ref: "#/components/schemas/ScanJob" } },
+        },
+      },
+      LinkedInJob: {
+        type: "object",
+        required: ["id", "title", "company", "location", "postedOn", "postedAgo", "url"],
+        properties: {
+          id: { type: "string", description: "LinkedIn job ID." },
+          title: { type: "string" },
+          company: { type: "string", nullable: true },
+          location: { type: "string", nullable: true },
+          postedOn: { type: "string", nullable: true, description: "Posting date." },
+          postedAgo: { type: "string", nullable: true, description: "Relative posting age, such as 1 day ago." },
+          url: { type: "string", format: "uri", nullable: true },
+        },
+      },
       Application: {
         type: "object",
         required: ["id", "company", "jobTitle", "status", "createdAt", "updatedAt"],
@@ -140,12 +177,12 @@ export const openApiDocument: OpenAPIV3.Document = {
       ApplicationEvent: { type: "object", properties: { id: { type: "string" }, type: { type: "string", enum: ["NOTE", "STATUS_CHANGE"] }, description: { type: "string" }, fromStatus: { $ref: "#/components/schemas/ApplicationStatus" }, toStatus: { $ref: "#/components/schemas/ApplicationStatus" }, occurredAt: { type: "string", format: "date-time" } } },
       Reminder: { type: "object", properties: { id: { type: "string" }, applicationId: { type: "string" }, type: { type: "string", enum: ["FOLLOW_UP", "DEADLINE"] }, description: { type: "string" }, dueAt: { type: "string", format: "date-time" }, completedAt: { type: "string", format: "date-time", nullable: true } } },
       ResumeVersion: { type: "object", properties: { id: { type: "string" }, name: { type: "string" }, notes: { type: "string", nullable: true }, createdAt: { type: "string", format: "date-time" }, updatedAt: { type: "string", format: "date-time" } } },
-      GmailStatus: { type: "object", required: ["configured", "connected", "synchronizedMessages", "automaticSync"], properties: { configured: { type: "boolean" }, connected: { type: "boolean" }, gmailEmail: { type: "string", nullable: true }, lastSyncedAt: { type: "string", format: "date-time", nullable: true }, synchronizedMessages: { type: "integer" }, automaticSync: { type: "object", required: ["enabled", "intervalMinutes"], properties: { enabled: { type: "boolean" }, intervalMinutes: { type: "integer", enum: [15, 30, 60, 180, 360, 720, 1440] }, lastAttemptAt: { type: "string", format: "date-time", nullable: true }, lastError: { type: "string", nullable: true } } } } },
+      GmailStatus: { type: "object", required: ["configured", "accessEnabled", "connected", "synchronizedMessages", "automaticSync"], properties: { configured: { type: "boolean" }, accessEnabled: { type: "boolean", description: "Whether an administrator has enabled Gmail sync for this account." }, connected: { type: "boolean" }, gmailEmail: { type: "string", nullable: true }, lastSyncedAt: { type: "string", format: "date-time", nullable: true }, synchronizedMessages: { type: "integer" }, automaticSync: { type: "object", required: ["enabled", "intervalMinutes"], properties: { enabled: { type: "boolean" }, intervalMinutes: { type: "integer", enum: [15, 30, 60, 180, 360, 720, 1440] }, lastAttemptAt: { type: "string", format: "date-time", nullable: true }, lastError: { type: "string", nullable: true } } } } },
       GmailSyncResult: { type: "object", required: ["synchronizationType", "fetchedMessages", "newMessages", "duplicateMessages", "analyzedMessages", "detectedUpdates", "lastSyncedAt"], properties: { synchronizationType: { type: "string", enum: ["full", "incremental"] }, fetchedMessages: { type: "integer" }, newMessages: { type: "integer" }, duplicateMessages: { type: "integer" }, analyzedMessages: { type: "integer" }, detectedUpdates: { type: "integer" }, lastSyncedAt: { type: "string", format: "date-time" } } },
       GmailSyncStart: { type: "object", required: ["jobId", "status"], properties: { jobId: { type: "string" }, status: { type: "string", enum: ["queued", "running"] } } },
       GmailSyncJobStatus: { type: "object", required: ["jobId", "status"], properties: { jobId: { type: "string" }, status: { type: "string", enum: ["queued", "running", "completed", "failed"] }, result: { $ref: "#/components/schemas/GmailSyncResult" }, error: { type: "string" } } },
       NotificationSettings: { type: "object", required: ["emailEnabled", "browserPushEnabled", "emailAvailable", "browserPushAvailable", "browserSubscribed"], properties: { emailEnabled: { type: "boolean" }, browserPushEnabled: { type: "boolean" }, emailAvailable: { type: "boolean" }, browserPushAvailable: { type: "boolean" }, browserSubscribed: { type: "boolean" }, vapidPublicKey: { type: "string", nullable: true } } },
-      AdminUserSummary: { type: "object", required: ["id", "email", "createdAt", "authMethods", "applicationCount", "workspaceCount"], properties: { id: { type: "string" }, username: { type: "string", nullable: true }, email: { type: "string", format: "email" }, name: { type: "string", nullable: true }, emailVerifiedAt: { type: "string", format: "date-time", nullable: true }, createdAt: { type: "string", format: "date-time" }, authMethods: { type: "object", required: ["password", "google"], properties: { password: { type: "boolean" }, google: { type: "boolean" } } }, applicationCount: { type: "integer" }, workspaceCount: { type: "integer" } } },
+      AdminUserSummary: { type: "object", required: ["id", "email", "createdAt", "authMethods", "applicationCount", "workspaceCount"], properties: { id: { type: "string" }, username: { type: "string", nullable: true }, email: { type: "string", format: "email" }, name: { type: "string", nullable: true }, emailVerifiedAt: { type: "string", format: "date-time", nullable: true }, createdAt: { type: "string", format: "date-time" }, authMethods: { type: "object", required: ["password", "google"], properties: { password: { type: "boolean" }, google: { type: "boolean" } } }, applicationCount: { type: "integer" }, workspaceCount: { type: "integer" }, gmailSyncEnabled: { type: "boolean" } } },
       Error: { type: "object", properties: { error: { type: "string" } } },
     },
   },
@@ -229,6 +266,91 @@ export const openApiDocument: OpenAPIV3.Document = {
         },
       },
     },
+    "/api/admin/users/{userId}": {
+      parameters: [{ name: "userId", in: "path", required: true, schema: { type: "string", maxLength: 64 } }],
+      patch: {
+        tags: ["Administration"],
+        summary: "Edit an account's details",
+        description: "Updates the account's name, username, and email. An empty username clears it. Returns 409 when another account already uses the username or email.",
+        security: [{ sessionCookie: [] }],
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                required: ["name", "username", "email"],
+                properties: {
+                  name: { type: "string", minLength: 2, maxLength: 80 },
+                  username: { type: "string", maxLength: 32, description: "Letters, numbers, underscores, or hyphens; 3-32 characters. Empty clears the username." },
+                  email: { type: "string", format: "email", maxLength: 254 },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          "200": { description: "Updated account summary.", content: { "application/json": { schema: { $ref: "#/components/schemas/AdminUserSummary" } } } },
+          "400": { description: "Invalid user identifier or details." },
+          "401": { description: "Authentication required." },
+          "403": { description: "Administrator access required." },
+          "404": { description: "User not found." },
+          "409": { description: "Username or email is already used by another account." },
+        },
+      },
+    },
+    "/api/admin/users/{userId}/password": {
+      parameters: [{ name: "userId", in: "path", required: true, schema: { type: "string", maxLength: 64 } }],
+      put: {
+        tags: ["Administration"],
+        summary: "Set an account's password",
+        description: "Replaces the account's password using the signup password policy, signs the account out of every session, and voids outstanding password reset links.",
+        security: [{ sessionCookie: [] }],
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                required: ["password"],
+                properties: { password: { type: "string", minLength: 12, maxLength: 72 } },
+              },
+            },
+          },
+        },
+        responses: {
+          "204": { description: "Password updated." },
+          "400": { description: "Invalid user identifier or password." },
+          "401": { description: "Authentication required." },
+          "403": { description: "Administrator access required." },
+          "404": { description: "User not found." },
+        },
+      },
+    },
+    "/api/admin/users/{userId}/gmail-sync": {
+      parameters: [{ name: "userId", in: "path", required: true, schema: { type: "string", maxLength: 64 } }],
+      put: {
+        tags: ["Administration"],
+        summary: "Enable or disable Gmail sync for an account",
+        description: "Grants or removes Gmail sync for the account. Removing access also turns off its automatic synchronization and removes its queued schedule.",
+        security: [{ sessionCookie: [] }],
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: { type: "object", required: ["enabled"], properties: { enabled: { type: "boolean" } } },
+            },
+          },
+        },
+        responses: {
+          "200": { description: "Updated account summary.", content: { "application/json": { schema: { $ref: "#/components/schemas/AdminUserSummary" } } } },
+          "400": { description: "Invalid user identifier or request body." },
+          "401": { description: "Authentication required." },
+          "403": { description: "Administrator access required." },
+          "404": { description: "User not found." },
+        },
+      },
+    },
     "/api/resumes/uploads": { get: { tags: ["Resumes"], summary: "List uploaded resumes", description: "Shows the signed-in user's uploaded resume files and the applications they are attached to.", security: [{ sessionCookie: [] }], responses: { "200": { description: "Uploaded resumes." } } } },
     "/api/resumes": { get: { tags: ["Resumes"], summary: "List reusable resume tags", security: [{ sessionCookie: [] }], responses: { "200": { description: "Resume tags." } } }, post: { tags: ["Resumes"], summary: "Create a reusable resume tag", security: [{ sessionCookie: [] }], requestBody: { required: true, content: { "application/json": { schema: { type: "object", required: ["name"], properties: { name: { type: "string", maxLength: 80 }, notes: { type: "string", nullable: true, maxLength: 500, deprecated: true, description: "Legacy field retained for API compatibility; the tag interface does not use notes." } } } } } }, responses: { "201": { description: "Resume tag created." }, "409": { description: "Name already exists." } } } },
     "/api/resumes/{id}": { parameters: [{ name: "id", in: "path", required: true, schema: { type: "string" } }], patch: { tags: ["Resumes"], summary: "Update a reusable resume tag", security: [{ sessionCookie: [] }], responses: { "200": { description: "Resume tag updated." } } }, delete: { tags: ["Resumes"], summary: "Delete an unused resume tag", security: [{ sessionCookie: [] }], responses: { "204": { description: "Resume tag deleted." }, "409": { description: "Tag is still assigned to applications." } } } },
@@ -237,11 +359,11 @@ export const openApiDocument: OpenAPIV3.Document = {
     "/api/reminders/suggestions/{id}": { post: { tags: ["Reminders"], summary: "Create a suggested follow-up", security: [{ sessionCookie: [] }], parameters: [{ name: "id", in: "path", required: true, schema: { type: "string" } }], responses: { "201": { description: "Suggested reminder created." } } } },
     "/api/reminders/{id}": { parameters: [{ name: "id", in: "path", required: true, schema: { type: "string" } }], patch: { tags: ["Reminders"], summary: "Complete or reopen a reminder", security: [{ sessionCookie: [] }], requestBody: { required: true, content: { "application/json": { schema: { type: "object", required: ["completed"], properties: { completed: { type: "boolean" } } } } } }, responses: { "200": { description: "Reminder updated." } } }, delete: { tags: ["Reminders"], summary: "Delete a reminder", security: [{ sessionCookie: [] }], responses: { "204": { description: "Reminder deleted." } } } },
     "/api/gmail/status": { get: { tags: ["Gmail"], summary: "Get Gmail connection status", description: "Indicates whether Gmail is connected, its automatic schedule and retry state, and when synchronization last completed.", security: [{ sessionCookie: [] }], responses: { "200": { description: "Gmail status.", content: { "application/json": { schema: { $ref: "#/components/schemas/GmailStatus" } } } } } } },
-    "/api/gmail/connect": { get: { tags: ["Gmail"], summary: "Start Gmail authorization", description: "Returns or redirects to the Google OAuth consent flow for the current user.", security: [{ sessionCookie: [] }], responses: { "200": { description: "Authorization information." }, "503": { description: "Gmail is not configured." } } } },
+    "/api/gmail/connect": { get: { tags: ["Gmail"], summary: "Start Gmail authorization", description: "Returns or redirects to the Google OAuth consent flow for the current user.", security: [{ sessionCookie: [] }], responses: { "200": { description: "Authorization information." }, "302": { description: "Redirects to Google consent, or back to Email sync with error=access when Gmail sync is not enabled for the account." }, "503": { description: "Gmail is not configured." } } } },
     "/api/gmail/callback": { get: { tags: ["Gmail"], summary: "Complete Gmail authorization", description: "Validates OAuth state, stores encrypted credentials, and redirects to the frontend.", parameters: [{ name: "code", in: "query", schema: { type: "string" } }, { name: "error", in: "query", schema: { type: "string" } }, { name: "state", in: "query", required: true, schema: { type: "string" } }], responses: { "302": { description: "Redirect to Gmail settings page." } } } },
-    "/api/gmail/sync": { post: { tags: ["Gmail"], summary: "Queue a Gmail synchronization", description: "Validates the signed-in user's Gmail connection, queues incremental synchronization for the background worker, and returns without waiting for Gmail or optional model-provider calls.", security: [{ sessionCookie: [] }], responses: { "202": { description: "Synchronization queued or already running.", content: { "application/json": { schema: { $ref: "#/components/schemas/GmailSyncStart" } } } }, "409": { description: "Gmail is not connected." }, "503": { description: "Gmail synchronization queue is temporarily unavailable." } } } },
+    "/api/gmail/sync": { post: { tags: ["Gmail"], summary: "Queue a Gmail synchronization", description: "Validates the signed-in user's Gmail connection, queues incremental synchronization for the background worker, and returns without waiting for Gmail or optional model-provider calls.", security: [{ sessionCookie: [] }], responses: { "202": { description: "Synchronization queued or already running.", content: { "application/json": { schema: { $ref: "#/components/schemas/GmailSyncStart" } } } }, "403": { description: "Gmail sync is not enabled for this account." }, "409": { description: "Gmail is not connected." }, "503": { description: "Gmail synchronization queue is temporarily unavailable." } } } },
     "/api/gmail/sync/{id}": { get: { tags: ["Gmail"], summary: "Get Gmail synchronization progress", description: "Returns the current state of a manual synchronization owned by the signed-in user. Provider failures are represented by a fixed safe message.", security: [{ sessionCookie: [] }], parameters: [{ name: "id", in: "path", required: true, schema: { type: "string" } }], responses: { "200": { description: "Current synchronization status.", content: { "application/json": { schema: { $ref: "#/components/schemas/GmailSyncJobStatus" } } } }, "404": { description: "Synchronization was not found for this user." }, "503": { description: "Gmail synchronization queue is temporarily unavailable." } } } },
-    "/api/gmail/schedule": { patch: { tags: ["Gmail"], summary: "Configure automatic Gmail synchronization", description: "Enables, changes, or disables a user-scoped BullMQ schedule. Jobs retry temporary failures with exponential backoff.", security: [{ sessionCookie: [] }], requestBody: { required: true, content: { "application/json": { schema: { type: "object", required: ["enabled", "intervalMinutes"], properties: { enabled: { type: "boolean" }, intervalMinutes: { type: "integer", enum: [15, 30, 60, 180, 360, 720, 1440] } } } } } }, responses: { "200": { description: "Updated Gmail status and schedule.", content: { "application/json": { schema: { $ref: "#/components/schemas/GmailStatus" } } } }, "400": { description: "Unsupported schedule." }, "409": { description: "Gmail is not connected." }, "503": { description: "Redis queue is temporarily unavailable." } } } },
+    "/api/gmail/schedule": { patch: { tags: ["Gmail"], summary: "Configure automatic Gmail synchronization", description: "Enables, changes, or disables a user-scoped BullMQ schedule. Jobs retry temporary failures with exponential backoff.", security: [{ sessionCookie: [] }], requestBody: { required: true, content: { "application/json": { schema: { type: "object", required: ["enabled", "intervalMinutes"], properties: { enabled: { type: "boolean" }, intervalMinutes: { type: "integer", enum: [15, 30, 60, 180, 360, 720, 1440] } } } } } }, responses: { "200": { description: "Updated Gmail status and schedule.", content: { "application/json": { schema: { $ref: "#/components/schemas/GmailStatus" } } } }, "400": { description: "Unsupported schedule." }, "403": { description: "Gmail sync is not enabled for this account." }, "409": { description: "Gmail is not connected." }, "503": { description: "Redis queue is temporarily unavailable." } } } },
     "/api/gmail/reviews": { get: { tags: ["Gmail"], summary: "List pending Gmail update reviews", security: [{ sessionCookie: [] }], responses: { "200": { description: "Pending reviews." } } } },
     "/api/gmail/reviews/{id}": { patch: { tags: ["Gmail"], summary: "Resolve a Gmail update review", description: "Confirms a status update, creates an application with an optional owned resume tag and private resume attachment, or ignores the suggestion. Creation accepts JSON with a prepared resumeUploadKey or multipart form data with a resume file.", security: [{ sessionCookie: [] }], parameters: [{ name: "id", in: "path", required: true, schema: { type: "string" } }], responses: { "200": { description: "Resolved review." }, "400": { description: "Invalid decision, resume, or upload." }, "404": { description: "Review, application, or resume tag not found." }, "409": { description: "Review already resolved." } } } },
     "/api/gmail/connection": { delete: { tags: ["Gmail"], summary: "Disconnect Gmail", description: "Deletes stored Gmail authorization and synchronized references without changing applications.", security: [{ sessionCookie: [] }], responses: { "204": { description: "Gmail disconnected." } } } },

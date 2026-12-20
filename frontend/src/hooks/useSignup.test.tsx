@@ -21,6 +21,7 @@ describe('useSignup', () => {
       avatarUrl: null,
         emailVerifiedAt: null,
         isAdmin: false,
+        gmailSyncEnabled: false,
       },
     }
     vi.mocked(authService.signup).mockResolvedValue(session)

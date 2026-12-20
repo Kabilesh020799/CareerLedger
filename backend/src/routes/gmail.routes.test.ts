@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const serviceMock = vi.hoisted(() => ({
   status: vi.fn(),
+  ensureSyncAccess: vi.fn(),
   beginAuthorization: vi.fn(),
   completeAuthorization: vi.fn(),
   requestSynchronization: vi.fn(),
@@ -25,8 +26,10 @@ vi.mock("../services/gmail.service", () => {
   class GmailNotConfiguredError extends Error {}
   class GmailNotConnectedError extends Error {}
   class GmailQueueUnavailableError extends Error {}
+  class GmailAccessDeniedError extends Error {}
   return {
     gmailService: serviceMock,
+    GmailAccessDeniedError,
     GmailNotConfiguredError,
     GmailNotConnectedError,
     GmailQueueUnavailableError,
@@ -42,7 +45,10 @@ vi.mock("../services/gmail-update-review.service", () => {
   };
 });
 
-import { GmailNotConnectedError } from "../services/gmail.service";
+import {
+  GmailAccessDeniedError,
+  GmailNotConnectedError,
+} from "../services/gmail.service";
 import { GmailUpdateReviewConflictError } from "../services/gmail-update-review.service";
 import { gmailRouter } from "./gmail.routes";
 
@@ -88,6 +94,27 @@ describe("Gmail API routes", () => {
     expect(response.status).toBe(200);
     expect(response.body).not.toHaveProperty("credentials");
     expect(serviceMock.status).toHaveBeenCalledWith("user-1");
+  });
+
+  it("sends accounts without Gmail sync access back to Email sync without starting authorization", async () => {
+    serviceMock.ensureSyncAccess.mockRejectedValueOnce(new GmailAccessDeniedError("denied"));
+
+    const response = await request(app).get("/api/gmail/connect");
+
+    expect(response.status).toBe(302);
+    expect(response.headers.location).toBe("http://frontend.test/gmail?error=access");
+    expect(serviceMock.beginAuthorization).not.toHaveBeenCalled();
+  });
+
+  it("rejects automatic synchronization changes for accounts without access", async () => {
+    serviceMock.updateSchedule.mockRejectedValueOnce(new GmailAccessDeniedError("denied"));
+
+    const response = await request(app)
+      .patch("/api/gmail/schedule")
+      .send({ enabled: true, intervalMinutes: 60 });
+
+    expect(response.status).toBe(403);
+    expect(response.body).toEqual({ error: "Gmail sync is not enabled for this account" });
   });
 
   it("validates and updates automatic synchronization", async () => {

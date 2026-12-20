@@ -23,7 +23,9 @@ DEMO_USER_EMAIL=demo@example.invalid
 DEMO_USER_NAME=Demo User
 ```
 
-Then set `SEED_DEMO_DATA=true` and run `docker compose up --build`, open <http://localhost:5173>, and sign in with the values you supplied. Without demo variables, the application starts with no demo account and you can create a regular account through signup. No demo username or password is stored in the repository. A second optional identity uses the corresponding `DEMO_USER_2_*` variables.
+Then set `BOOTSTRAP_USER=true` in the same file and run `docker compose up --build`. Open <http://localhost:5173> and sign in with the values you supplied. A second optional identity uses the corresponding `DEMO_USER_2_*` variables. You can also create an account through signup. New accounts start with an empty applications list. Fictional applications are available only in the isolated Playwright database.
+
+If your local Compose setup used `SEED_DEMO_DATA=true`, switch to `BOOTSTRAP_USER=true` to keep automatic account provisioning. Applications already stored in an existing database remain there.
 
 Useful local URLs:
 
@@ -43,6 +45,9 @@ Create an operational PostgreSQL backup with `./scripts/backup-database.sh`. Res
 
 ## Features
 
+- Browse live postings from a connected Google Sheets spreadsheet in **Job Scan**, with one tab per spreadsheet tab. Search by role, company, or location, filter by company or location, sort by date, fit score, company, or role, see each job's fit score where the sheet has one, and open the original postings.
+- Keep a copy of your applications in Google Sheets: each application you add, from the form, the browser extension, a confirmed Gmail update, or an import, is added as a row to its own tab of your Job Scan spreadsheet. Statuses stay in sync both ways: changing a status in CareerLedger updates the tab within a few seconds, and Status edits made in the tab are applied to CareerLedger at the next sync, with the change shown in the application's timeline. A full sync runs when the backend starts and then every 24 hours, and every change made in CareerLedger also runs one.
+- Search current LinkedIn postings by keywords and location in **LinkedIn Jobs**, filter them by date posted, sort each page by date, and open them on LinkedIn.
 - Create, live-search, progressively filter, sort, edit, and delete applications with validated HTTP/HTTPS job URLs, server-side discovery, and bounded pagination, plus focused status, note, and reminder actions from application details.
 - Organize applications into configurable whole-day job-search sprints: the first sprint defaults to 14 days, later sprints inherit the previous duration unless changed, and after the first sprint starts you can schedule multiple non-overlapping upcoming sprints by local calendar date, edit or reschedule those plans, and cancel plans you no longer need; the date defaults to the next available day, the timezone is shown beside each scheduled start, and you explicitly start the next due sprint. A persistent Sprint ended banner keeps the next action visible, upcoming plans are summarized on the dashboard, and rejected applications stay with the closed sprint in the dedicated Archive navigation item while other applications carry forward and new applications join the active sprint.
 - Use a responsive workspace with collapsible secondary navigation groups, a focus-contained mobile More menu, persistent mobile shortcuts, clamped application cards, and an accessible tabbed mobile status board.
@@ -57,24 +62,55 @@ Create an operational PostgreSQL backup with `./scripts/backup-database.sh`. Res
 - Keep uploaded résumé documents in a private preview library, label résumé strategies with suggested or custom tags, and compare outcomes by tag.
 - Scan headline metrics, act on a compact list of due or inactive applications, and switch between source and résumé-tag insights from the dashboard.
 - Receive accessible in-app confirmation after important create, update, status, reminder, tag, and synchronization actions.
-- Connect Gmail for manual or scheduled incremental metadata synchronization, deduplication, retryable background processing, and user-confirmed application updates. Manual synchronization is queued immediately and reports its background progress, preventing slow Gmail or optional LLM calls from holding the browser request open. Deterministic rules classify known recruitment messages, including company-only interest acknowledgements, and extract recognizable roles from subjects or snippets, with an optional validated LLM fallback for ambiguous messages that can also suggest the company and role. New applications created from Gmail reviews can include a résumé tag and private résumé upload.
+- Connect Gmail for manual or scheduled incremental metadata synchronization. Email sync is off for every account until an administrator enables it for that account; accounts without access see an explanation on the Email sync page and no Email sync navigation item, deduplication, retryable background processing, and user-confirmed application updates. Manual synchronization is queued immediately and reports its background progress, preventing slow Gmail or optional LLM calls from holding the browser request open. Deterministic rules classify known recruitment messages, including company-only interest acknowledgements, and extract recognizable roles from subjects or snippets, with an optional validated LLM fallback for ambiguous messages that can also suggest the company and role. New applications created from Gmail reviews can include a résumé tag and private résumé upload.
 - Capture job postings from a clean light/dark Manifest V3 extension workflow, review or refresh extracted details, and preserve skills, experience requirements, salary, location, work mode, original URL, description, and capture date with revocable user-scoped access.
 - Switch between light and dark themes. Both use the ledger-paper look: warm backgrounds, serif headings, and monospaced figures for numbers.
 - Keep applications, Gmail data, resumes, reminders, and analytics scoped to the signed-in user.
 - Create a private account with a unique username and email, then enter the workspace immediately through an authenticated session.
+- Choose Remember me on the sign-in page, with password or Google sign-in, to stay signed in on this device after closing the browser. The session continues until you sign out, or expires after 30 days without use. Without Remember me, the session ends when the browser closes.
 - Recover password accounts through expiring single-use email links, verify account email addresses, edit profile details, and permanently delete an account with reauthentication.
 - Create team workspaces through validated inline forms, invite members with role-based access, switch between personal and shared application data, and preserve at least one workspace owner.
 - Export a workspace as privacy-filtered JSON and validate a backup's format, source, and application count before importing it atomically, with duplicate applications safely skipped.
 - Review deadlines and interview milestones in a responsive month calendar, click a date to add a persistent task, event, or reminder with an optional application link, download everything as an iCalendar file, or create a revocable private subscription URL.
+- Schedule an interview, call, or task from an application's details page with a title, start time, optional end time for events, and notes. Each item is saved to your account, linked to that application, and shown in its Schedule section, on the Calendar page, and in iCalendar downloads and subscriptions.
 - Protect password login, signup, and recovery email delivery with progressive or temporary account and network limits, uniform public responses, fail-closed Redis outages, and sanitized security events.
 - Use custom accessible dropdown menus for application filtering and form selections.
 - Let server-authorized administrators search and review paginated account summaries, verification status, authentication methods, signup dates, and high-level usage counts without exposing credentials or private user content.
+- Let administrators turn Email sync on or off for individual accounts. Turning it off also stops that account's automatic synchronization.
+- Let administrators edit a user's name, username, and email, or set a new password for that user. A password change signs the user out of existing sessions and requires them to sign in again with the new password.
 
 Supported application statuses: `SAVED`, `APPLIED`, `SCREENING`, `ASSESSMENT`, `INTERVIEW`, `OFFER`, `REJECTED`, and `WITHDRAWN`.
 
 ## Configuration
 
 Local configuration is documented in [backend/.env.example](backend/.env.example) and [frontend/.env.example](frontend/.env.example). The Docker Compose defaults work without additional configuration.
+
+### Job Scan feed
+
+Enable the Google Sheets API for a dedicated service account's Google Cloud project and share the spreadsheet with that account as **Viewer**. Copy the spreadsheet ID from its URL and get the intended CareerLedger user's ID from `user.id` in the signed-in browser's `GET /api/auth/session` response. Set `JOB_SCAN_SPREADSHEET_ID`, `JOB_SCAN_USER_ID`, and `JOB_SCAN_GOOGLE_CREDENTIALS_BASE64` in the backend's local environment or the root `.env` for Docker Compose. The credentials value is the service-account key JSON encoded as a single line of base64. Keep it in your secret configuration.
+
+Restart the backend and open **Tools → Job Scan**. Each spreadsheet tab with `Company` and `Role` header columns appears as its own tab in Job Scan, with its job count; chart and dashboard tabs are skipped. Columns are matched by name, so they can be in any order: the date comes from `Date Found` or `Date Added`, the location from `Location` or `Location & Mode`, the link from `Source URL` (a plain URL or a `HYPERLINK` cell), and the fit score from a column whose name starts with `Fit Score`. Within a tab you can search, filter by company or location, and sort by sheet order, newest or oldest, highest fit, company, or role. The visible page re-reads the sheet about once a minute, and **Refresh jobs** fetches changes immediately. Job Scan is a read-only view, and tracked applications are managed through **Applications**.
+
+### Application sheet
+
+To copy your applications into the same spreadsheet, change the service account's access to **Editor** and set `APPLICATION_SHEET_TAB` (for example `CareerLedger Applications`) next to the Job Scan settings, then restart the backend. The tab is created with the headers `Application ID`, `Added`, `Company`, `Job Title`, `Status`, `Location`, `Source`, `Job URL`, and `Applied Date`. The background worker must be running (`npm run start:worker`, or `npm run dev:worker` locally; the local launcher starts it). Every application the Job Scan account adds in its personal workspace is then appended within a few seconds. A full sync also runs when the backend starts and every 24 hours after that, so anything missed is caught up.
+
+To change an application's status from the sheet, type one of `SAVED`, `APPLIED`, `SCREENING`, `ASSESSMENT`, `INTERVIEW`, `OFFER`, `REJECTED`, or `WITHDRAWN` (any capitalization) in its **Status** cell. The application is updated at the next sync (when the backend starts, at the daily sync, or when anything is added or has its status changed in CareerLedger), and its timeline shows the change as made in Google Sheets. To apply sheet edits right away, run `npm run sheet:sync` in `backend`. Statuses you change in CareerLedger, from the application page, the board, or a confirmed Gmail update, are written to the row's Status cell within a few seconds. A blank or unrecognized Status cell is replaced with the application's status. If a status changes in both places before the next sync, the CareerLedger status wins and replaces the cell, because changes in CareerLedger sync right away and are the newer edit. Only Status syncs both ways: the other columns are a snapshot from when the application was added.
+
+To copy the applications you already have, run `npm run sheet:sync` in `backend` (or `npm run sheet:sync:dev` without a build); running it again only adds what is missing. Other edits and deletions in CareerLedger are not written to the sheet, and deleting a row from the sheet does not delete the application. The tab does not appear in Job Scan.
+
+### LinkedIn job search
+
+LinkedIn Jobs uses the [SearchApi](https://www.searchapi.io/) LinkedIn Jobs API. Set these in `backend/.env`, or in the root `.env` for Docker Compose:
+
+```text
+SEARCHAPI_API_KEY=
+SEARCHAPI_ALLOWED_ACCOUNT_EMAILS=user@example.com
+```
+
+`SEARCHAPI_ALLOWED_ACCOUNT_EMAILS` is a comma-separated list of application login emails. It defaults to empty, so setting a key alone lets nobody search. Each new search, date filter, or result page uses one search from your SearchApi plan; pages already loaded are reused for up to 10 minutes.
+
+Restart the backend and open **Tools → LinkedIn Jobs**.
 
 ### Frontend error monitoring
 
@@ -145,6 +181,8 @@ All management and user-data endpoints require an authenticated session and enfo
 | Reminders | `GET /api/reminders`, `GET /api/reminders/suggestions`, `POST /api/reminders/suggestions/:id`, `PATCH/DELETE /api/reminders/:id` |
 | Notifications | `GET/PATCH /api/notifications/settings`, `POST/DELETE /api/notifications/subscriptions` |
 | Dashboard | `GET /api/dashboard/summary` |
+| Job Scan | `GET /api/job-scan` |
+| LinkedIn Jobs | `GET /api/linkedin-jobs` |
 | Gmail | `GET /api/gmail/status`, `GET /api/gmail/connect`, `POST /api/gmail/sync`, `GET /api/gmail/sync/:jobId`, `PATCH /api/gmail/schedule`, `GET /api/gmail/reviews`, `PATCH /api/gmail/reviews/:id`, `DELETE /api/gmail/connection` |
 | Browser extension | `GET/POST /api/browser-extension/tokens`, `DELETE /api/browser-extension/tokens/:id`, `POST /api/browser-extension/captures` |
 
@@ -160,10 +198,13 @@ To start the full local stack with one command on macOS (PostgreSQL 17 from Home
 ./scripts/start-local.sh
 ```
 
-The script reads `LOCAL_DATABASE_URL` from an untracked `~/.careerledger-env` file (for example `LOCAL_DATABASE_URL=postgresql://jobtracker:<password>@127.0.0.1:5433/jobtracker`), so the password stays out of the repository. It starts PostgreSQL on port `5433` using the data directory `~/.careerledger-pg`, starts Redis on `6379`, applies Prisma migrations, and starts the backend on `3000` and the frontend on `5173`. Services that are already running are reused. Logs are written to `~/.careerledger-logs`. The script runs the backend and frontend in the background and does not stop anything. To stop the stack, run:
+The script also makes sure the local development settings exist: it adds `ENABLE_PASSWORD_LOGIN=true` to `backend/.env` and `VITE_API_URL` and `VITE_ENABLE_PASSWORD_LOGIN=true` to `frontend/.env` when they are missing, without changing values you have already set. Open the app at <http://localhost:5173>; the browser only accepts sign-in requests from `localhost`, not `127.0.0.1`.
+
+The script reads `LOCAL_DATABASE_URL` from an untracked `~/.careerledger-env` file (for example `LOCAL_DATABASE_URL=postgresql://jobtracker:<password>@127.0.0.1:5433/jobtracker`), so the password stays out of the repository. It starts PostgreSQL on port `5433` using the data directory `~/.careerledger-pg`, starts Redis on `6379`, applies Prisma migrations, and starts the backend on `3000`, the background worker (Gmail sync, reminders, and the application sheet), and the frontend on `5173`. Services that are already running are reused. Logs are written to `~/.careerledger-logs`. The script runs the backend, worker, and frontend in the background and does not stop anything. To stop the stack, run:
 
 ```bash
 kill $(lsof -tiTCP:3000 -sTCP:LISTEN) $(lsof -tiTCP:5173 -sTCP:LISTEN)
+pkill -f src/gmail-sync-worker.ts
 pg_ctl -D ~/.careerledger-pg -m fast stop
 brew services stop redis
 ```
@@ -177,7 +218,6 @@ cd backend
 npm install
 cp .env.example .env
 npm run db:migrate
-npm run db:seed
 npm run dev
 ```
 

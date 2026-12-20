@@ -3,7 +3,10 @@ import type { LoginInput } from '../schemas/login.schema'
 import type { SignupRequest } from '../schemas/signup.schema'
 import { api, apiBaseUrl } from './api'
 
-export const googleLoginUrl = `${apiBaseUrl.replace(/\/$/, '')}/auth/google`
+export function googleLoginUrl(rememberMe: boolean) {
+  const url = `${apiBaseUrl.replace(/\/$/, '')}/auth/google`
+  return rememberMe ? `${url}?rememberMe=true` : url
+}
 
 export const authService = {
   async session() {

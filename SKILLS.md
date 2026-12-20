@@ -192,7 +192,7 @@ After a feature or bug fix satisfies the definition of done, use the documentati
 
 **Expected knowledge:** Google OAuth web-server flow, restricted scopes, encrypted credential storage, refresh tokens, Gmail history synchronization, cursor expiry, deduplication, user-scoped APIs, and retryable UI states.
 
-**Critical rule:** request only Gmail metadata access for this phase, validate session-bound OAuth state, keep tokens server-side and encrypted at rest, scope connections and messages to their owner, advance the history cursor only after message references are persisted, recover an expired cursor with a new initial sync, and never classify email or mutate applications in this capability.
+**Critical rule:** request only Gmail metadata access for this phase, require administrator-enabled Gmail sync access before connecting or synchronizing, validate session-bound OAuth state, keep tokens server-side and encrypted at rest, scope connections and messages to their owner, advance the history cursor only after message references are persisted, recover an expired cursor with a new initial sync, and never classify email or mutate applications in this capability.
 
 **Specification:** `features/v0.1/gmail_sync.feature`.
 
@@ -202,7 +202,7 @@ After a feature or bug fix satisfies the definition of done, use the documentati
 
 **Expected knowledge:** BullMQ job schedulers, Redis persistence, separate worker processes, exponential retry backoff, incremental Gmail history cursors, idempotency, and Docker health dependencies.
 
-**Critical rule:** persist schedule ownership and Gmail cursors in PostgreSQL, put only user identifiers in jobs, verify the schedule remains enabled before processing, retry temporary failures without advancing the successful cursor, and keep Redis private to the application network.
+**Critical rule:** persist schedule ownership and Gmail cursors in PostgreSQL, put only user identifiers in jobs, verify the schedule remains enabled and administrator-enabled access still exists before processing, retry temporary failures without advancing the successful cursor, and keep Redis private to the application network.
 
 **Specification:** `features/v0.1/gmail_automatic_sync.feature`.
 

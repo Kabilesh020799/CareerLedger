@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type BrowserContext } from '@playwright/test'
 import { chooseCustomSelectOption } from './support/custom-select'
 import { signInAsDemoUser } from './support/demo-auth'
 
@@ -60,14 +60,39 @@ test('sign in with the demo user and access its applications', async ({ page }) 
   await expect(page.getByRole('link', { name: 'Shopify' })).toBeVisible()
 })
 
-test('view email synchronization configuration status', async ({ page }) => {
-  await signInAsDemoUser(page)
-  await page.getByRole('button', { name: 'Tools' }).click()
-  await page.getByRole('link', { name: 'Email sync' }).click()
+async function sessionCookie(context: BrowserContext) {
+  const cookie = (await context.cookies()).find((candidate) => candidate.name === 'job-tracker-session')
+  expect(cookie).toBeDefined()
+  return cookie!
+}
 
-  await expect(page.getByRole('heading', { name: 'Email sync' })).toBeVisible()
-  await expect(page.getByText('Email sync is not configured')).toBeVisible()
-  await expect(page.getByRole('link', { name: 'Authorize Gmail' })).toHaveCount(0)
+test('keep a remembered sign-in on new pages until the user signs out', async ({ page, context }) => {
+  await signInAsDemoUser(page, { rememberMe: true })
+
+  const thirtyDaysFromNow = Date.now() / 1000 + 29 * 24 * 60 * 60
+  expect((await sessionCookie(context)).expires).toBeGreaterThan(thirtyDaysFromNow)
+
+  const laterPage = await context.newPage()
+  await laterPage.goto('/applications')
+  await expect(laterPage.getByRole('heading', { name: 'Applications' })).toBeVisible()
+
+  await page.getByRole('button', { name: 'Sign out' }).click()
+  await expect(page).toHaveURL(/\/login$/)
+  await laterPage.goto('/applications')
+  await expect(laterPage).toHaveURL(/\/login$/)
+})
+
+test('end a sign-in without Remember me with the browser session', async ({ page, context }) => {
+  await signInAsDemoUser(page)
+
+  expect((await sessionCookie(context)).expires).toBe(-1)
+})
+
+test('hides email synchronization from accounts an administrator has not enabled', async ({ page }) => {
+  await signInAsDemoUser(page)
+  await expect(page.getByRole('heading', { name: 'Applications' })).toBeVisible()
+
+  await expect(page.getByRole('link', { name: 'Email sync' })).toHaveCount(0)
 })
 
 test('view authenticated dashboard totals, pipeline rates, and source outcomes', async ({ page }) => {
@@ -208,6 +233,46 @@ test('create, complete, reopen, and delete an application reminder', async ({ pa
     { data: { completed: true } },
   )
   expect(cascadeResponse.status()).toBe(404)
+})
+
+test('schedule an event under an application and see it on the calendar', async ({ page }) => {
+  const suffix = Date.now()
+  const company = `Schedule verification ${suffix}`
+  const title = `Panel interview ${suffix}`
+  await signInAsDemoUser(page)
+
+  await page.getByRole('link', { name: 'Add application' }).click()
+  await page.getByLabel('Company').fill(company)
+  await page.getByLabel('Job title').fill('Schedule Engineer')
+  await page.getByRole('button', { name: 'Create application' }).click()
+  await expect(page.getByRole('heading', { name: 'Schedule Engineer' })).toBeVisible()
+  const applicationUrl = page.url()
+
+  const schedule = page.locator('#schedule')
+  const now = new Date()
+  const day = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
+  await schedule.getByLabel(/Item type/).selectOption('EVENT')
+  await schedule.getByLabel(/Title/).fill(title)
+  await schedule.getByLabel(/Starts/).fill(`${day}T15:00`)
+  await schedule.getByLabel('Ends').fill(`${day}T16:00`)
+  await schedule.getByRole('button', { name: 'Add to calendar' }).click()
+  await expect(schedule.getByRole('article', { name: title })).toBeVisible()
+
+  await page.getByRole('link', { name: 'Calendar', exact: true }).click()
+  await expect(page).toHaveURL(/\/calendar$/)
+  await expect(page.getByRole('link', { name: title }).first()).toBeVisible()
+
+  const exportResponse = await page.request.get('http://127.0.0.1:3001/api/calendar/export')
+  expect(exportResponse.ok()).toBe(true)
+  expect(await exportResponse.text()).toContain(`SUMMARY:${title}`)
+
+  await page.goto(applicationUrl)
+  await page.getByRole('button', { name: 'Delete', exact: true }).last().click()
+  await page.getByRole('button', { name: 'Delete application' }).click()
+  await expect(page).toHaveURL(/\/applications$/)
+
+  const afterDelete = await page.request.get('http://127.0.0.1:3001/api/calendar/export')
+  expect(await afterDelete.text()).not.toContain(`SUMMARY:${title}`)
 })
 
 test('search, filter, sort, and retain application discovery controls', async ({ page }) => {

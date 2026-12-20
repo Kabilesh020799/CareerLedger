@@ -79,6 +79,30 @@ Feature: Manually synchronize Gmail
     When I request a Gmail synchronization
     Then the request should be rejected without calling Gmail
 
+  Scenario: Explain Email sync access when an administrator has not enabled it
+    Given an administrator has not enabled Gmail sync for my account
+    When I open Email sync
+    Then I should see that an administrator must enable Email sync for my account
+    And I should not be offered to connect Gmail
+
+  Scenario: Refuse to connect Gmail without Email sync access
+    Given an administrator has not enabled Gmail sync for my account
+    When I choose to connect Gmail
+    Then I should be returned to Email sync without being sent to Google consent
+    And no Gmail authorization should be saved
+
+  Scenario: Refuse manual synchronization without Email sync access
+    Given an administrator has not enabled Gmail sync for my account
+    When I request a Gmail synchronization
+    Then the request should be rejected without calling Gmail
+
+  Scenario: Stop queued synchronization after access is removed
+    Given my Gmail account is connected
+    And an administrator removes Gmail sync access from my account
+    When a previously queued synchronization runs
+    Then Gmail should not be called for my account
+    And my saved Gmail history identifier should remain unchanged
+
   Scenario: Keep Gmail state private
     Given another user has connected and synchronized Gmail
     When I view my Gmail status or synchronize

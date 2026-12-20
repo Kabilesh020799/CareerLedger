@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import { generatedOpenApiDocument } from "./openapi";
 
 const documentedOperations = [
+  ["/api/job-scan", "get"],
+  ["/api/linkedin-jobs", "get"],
   ["/api/health", "get"], ["/api/auth/signup", "post"], ["/api/auth/login", "post"], ["/api/auth/forgot-password", "post"], ["/api/auth/resend-verification", "post"], ["/api/auth/session", "get"], ["/api/auth/logout", "post"],
   ["/api/applications", "get"], ["/api/applications", "post"], ["/api/applications/search", "get"],
   ["/api/applications/{id}", "get"], ["/api/applications/{id}", "patch"], ["/api/applications/{id}", "delete"],

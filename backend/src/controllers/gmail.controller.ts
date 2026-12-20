@@ -5,6 +5,7 @@ import {
   GmailApiError,
 } from "../services/gmail-api.service";
 import {
+  GmailAccessDeniedError,
   GmailNotConfiguredError,
   GmailNotConnectedError,
   GmailQueueUnavailableError,
@@ -51,6 +52,10 @@ function handleGmailError(
     res.status(503).json({ error: "Gmail integration is not configured" });
     return;
   }
+  if (error instanceof GmailAccessDeniedError) {
+    res.status(403).json({ error: "Gmail sync is not enabled for this account" });
+    return;
+  }
   if (error instanceof GmailNotConnectedError) {
     res.status(409).json({ error: "Connect Gmail before synchronizing" });
     return;
@@ -88,11 +93,16 @@ export const gmailController = {
 
   async connect(req: Request, res: Response, next: NextFunction) {
     try {
+      await gmailService.ensureSyncAccess(getUser(req).id);
       const authorization = gmailService.beginAuthorization(getUser(req).email);
       req.session.gmailOAuthState = authorization.state;
       await saveSession(req);
       res.redirect(authorization.authorizationUrl);
     } catch (error) {
+      if (error instanceof GmailAccessDeniedError) {
+        redirectToGmail(res, "error=access");
+        return;
+      }
       handleGmailError(error, res, next);
     }
   },
@@ -119,9 +129,14 @@ export const gmailController = {
     }
 
     try {
+      await gmailService.ensureSyncAccess(getUser(req).id);
       await gmailService.completeAuthorization(getUser(req).id, parsed.data.code);
       redirectToGmail(res, "connected=true");
     } catch (error) {
+      if (error instanceof GmailAccessDeniedError) {
+        redirectToGmail(res, "error=access");
+        return;
+      }
       if (
         error instanceof GmailNotConfiguredError ||
         error instanceof GmailAuthorizationRequiredError ||
