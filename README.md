@@ -69,7 +69,7 @@ Create an operational PostgreSQL backup with `./scripts/backup-database.sh`. Res
 - Keep applications, Gmail data, resumes, reminders, and analytics scoped to the signed-in user.
 - Create a private account with a unique username and email, then enter the workspace immediately through an authenticated session.
 - Choose Remember me on the sign-in page, with password or Google sign-in, to stay signed in on this device after closing the browser. The session continues until you sign out, or expires after 30 days without use. Without Remember me, the session ends when the browser closes.
-- Recover password accounts through expiring single-use email links, verify account email addresses, edit profile details, and permanently delete an account with reauthentication.
+- Recover password accounts through expiring single-use email links, verify account email addresses, see your profile at a glance (name, username, email verification, sign-in methods, and a summary of your search), edit your display name, and permanently delete an account with reauthentication from a confirmation dialog.
 - Create team workspaces through validated inline forms, invite members with role-based access, switch between personal and shared application data, and preserve at least one workspace owner.
 - Export a workspace as privacy-filtered JSON and validate a backup's format, source, and application count before importing it atomically, with duplicate applications safely skipped.
 - Review deadlines and interview milestones in a responsive month calendar, click a date to add a persistent task, event, or reminder with an optional application link, download everything as an iCalendar file, or create a revocable private subscription URL.

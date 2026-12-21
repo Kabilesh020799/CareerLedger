@@ -28,6 +28,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Sign-ins without Remember me now end when the browser closes, instead of lasting seven days. Server-side sessions still expire after seven days.
 - Redesign CareerLedger with a ledger-paper look: warm backgrounds, hairline rules, a double rule under page titles, serif page headings, and monospaced figures in light and dark themes.
 - Show the eight application statuses as text-labelled chips with their own colours.
+- Redesign the Profile page: a summary card with your avatar, name, username, email verification, and sign-in methods; a sign-in and security overview; a display name editor that saves only after a change and can discard edits; a summary of tracked, in-progress, interviewing, and offer counts with a link to the dashboard; and account deletion that now asks for confirmation in a dialog.
 - Group the dashboard totals into one ruled strip and open application details with documents and reminders beside the timeline on wide screens.
 - Group Profile, Notifications, Team and Data under one settings tab strip.
 - Use the new section panels on the add and edit application form.
