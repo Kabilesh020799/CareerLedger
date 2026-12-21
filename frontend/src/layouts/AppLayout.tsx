@@ -6,7 +6,7 @@ import { useSession } from '../hooks/useSession'
 import { ThemeToggle } from '../components/ui/ThemeToggle'
 import { useGmailUpdateReviews } from '../hooks/useGmailUpdateReviews'
 import { Archive as ArchiveIcon, Bell, BriefcaseBusiness, CalendarDays, ChevronDown, Columns3, Database, FileText, Gauge, Mail, Menu, Puzzle, Search, ShieldCheck, TextSearch, UserRound, Users, X } from 'lucide-react'
-import { useWorkspace } from '../contexts/WorkspaceContext'
+import { useWorkspace } from '../hooks/useWorkspace'
 import { CustomSelect } from '../components/ui/CustomSelect'
 
 const navigation = [

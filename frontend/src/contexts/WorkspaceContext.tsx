@@ -1,35 +1,14 @@
-import { createContext, useContext, useEffect, useMemo, useState, type PropsWithChildren } from 'react'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { workspaceService } from '../services/workspace.service'
+import { useCallback, useEffect, useMemo, useState, type PropsWithChildren } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import { setSelectedWorkspaceId } from '../services/api'
-import { useSession } from '../hooks/useSession'
+import { useWorkspaces, WorkspaceContext } from '../hooks/useWorkspace'
 
 const storageKey = 'job-tracker-workspace-id'
-type WorkspaceContextValue = {
-  workspaceId: string | null
-  setWorkspaceId: (id: string) => void
-  memberships: ReturnType<typeof useWorkspaces>['data']
-  isLoading: boolean
-  isError: boolean
-  isReady: boolean
-  refetch: () => Promise<unknown>
-}
-
-const Context = createContext<WorkspaceContextValue | null>(null)
-export const workspaceQueryKey = ['workspaces'] as const
-
-export function useWorkspaces() {
-  const session = useSession()
-  return useQuery({
-    queryKey: workspaceQueryKey,
-    queryFn: workspaceService.list,
-    enabled: Boolean(session.data?.user),
-  })
-}
 
 /** Loads the selected workspace before rendering protected workspace screens. */
 export function WorkspaceProvider({ children }: PropsWithChildren) {
-  const query = useWorkspaces(); const client = useQueryClient()
+  const query = useWorkspaces()
+  const client = useQueryClient()
   const [workspaceId, setState] = useState<string | null>(() => localStorage.getItem(storageKey))
   const [isReady, setIsReady] = useState(false)
 
@@ -54,11 +33,11 @@ export function WorkspaceProvider({ children }: PropsWithChildren) {
     if (isReady && workspaceId) void client.invalidateQueries()
   }, [client, isReady, workspaceId])
 
-  const setWorkspaceId = (id: string) => {
+  const setWorkspaceId = useCallback((id: string) => {
     if (id === workspaceId) return
     setIsReady(false)
     setState(id)
-  }
+  }, [workspaceId])
   const value = useMemo(() => ({
     workspaceId,
     setWorkspaceId,
@@ -67,7 +46,6 @@ export function WorkspaceProvider({ children }: PropsWithChildren) {
     isError: query.isError,
     isReady,
     refetch: query.refetch,
-  }), [isReady, query.data, query.isError, query.isFetching, query.refetch, workspaceId])
-  return <Context.Provider value={value}>{children}</Context.Provider>
+  }), [isReady, query.data, query.isError, query.isFetching, query.refetch, setWorkspaceId, workspaceId])
+  return <WorkspaceContext.Provider value={value}>{children}</WorkspaceContext.Provider>
 }
-export function useWorkspace() { const value=useContext(Context); if(!value) throw new Error('WorkspaceProvider missing'); return value }

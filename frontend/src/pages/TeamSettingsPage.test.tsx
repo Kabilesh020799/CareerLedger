@@ -3,12 +3,12 @@ import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AppProvider } from '../components/ui/AppProvider'
-import { useWorkspace } from '../contexts/WorkspaceContext'
+import { useWorkspace } from '../hooks/useWorkspace'
 import { workspaceService } from '../services/workspace.service'
 import { TeamSettingsPage } from './TeamSettingsPage'
 import { MemoryRouter } from 'react-router-dom'
 
-vi.mock('../contexts/WorkspaceContext', () => ({ workspaceQueryKey: ['workspaces'], useWorkspace: vi.fn() }))
+vi.mock('../hooks/useWorkspace', () => ({ workspaceQueryKey: ['workspaces'], useWorkspace: vi.fn() }))
 vi.mock('../services/workspace.service', () => ({ workspaceService: { members: vi.fn(), invite: vi.fn(), create: vi.fn() } }))
 
 describe('TeamSettingsPage', () => {

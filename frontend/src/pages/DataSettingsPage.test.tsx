@@ -3,12 +3,12 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup } from '@testing-library/react'
 import { AppProvider } from '../components/ui/AppProvider'
-import { useWorkspace } from '../contexts/WorkspaceContext'
+import { useWorkspace } from '../hooks/useWorkspace'
 import { dataTransferService } from '../services/data-transfer.service'
 import { DataSettingsPage } from './DataSettingsPage'
 import { MemoryRouter } from 'react-router-dom'
 
-vi.mock('../contexts/WorkspaceContext', () => ({ useWorkspace: vi.fn() }))
+vi.mock('../hooks/useWorkspace', () => ({ useWorkspace: vi.fn() }))
 vi.mock('../services/data-transfer.service', () => ({ dataTransferService: { exportWorkspace: vi.fn(), importWorkspace: vi.fn() } }))
 
 describe('DataSettingsPage', () => {

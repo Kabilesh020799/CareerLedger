@@ -4,7 +4,7 @@ import { useRef, useState } from 'react'
 import { z } from 'zod'
 import { PageHeader } from '../components/ui/PageHeader'
 import { SettingsTabs } from '../components/ui/SettingsTabs'
-import { useWorkspace } from '../contexts/WorkspaceContext'
+import { useWorkspace } from '../hooks/useWorkspace'
 import { dataTransferService } from '../services/data-transfer.service'
 
 type BackupPreview = { document: unknown; fileName: string; applicationCount: number; workspaceName?: string }
