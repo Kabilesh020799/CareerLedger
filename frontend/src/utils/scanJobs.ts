@@ -113,9 +113,25 @@ export function localDay(date: Date) {
 }
 
 /**
- * Jobs from every tab whose date found falls on the same local day as `day`.
- * Highest fit scores come first and unscored jobs last; ties keep tab order,
- * then sheet order.
+ * When a spreadsheet date was recorded, as epoch milliseconds in the viewer's
+ * time zone. Date-only values count as local midnight, so a job with a time
+ * of day sorts ahead of one from the same day without it.
+ */
+function scanJobFoundAt(value: string | null) {
+  if (!value) return null
+  const trimmed = value.trim()
+  const iso = isoDatePrefix.exec(trimmed)
+  const date = iso && iso[0].length === trimmed.length
+    ? new Date(Number(iso[1]), Number(iso[2]) - 1, Number(iso[3]))
+    : new Date(trimmed)
+  const time = date.getTime()
+  return Number.isNaN(time) ? null : time
+}
+
+/**
+ * Jobs from every tab whose date found falls on the same local day as `day`,
+ * latest first: by the time of day when the sheet records one, then by the
+ * most recently added row (lower in the sheet). Ties keep tab order.
  */
 export function scanJobsFoundOn(tabs: ScanTab[], day: Date): TabScanJob[] {
   const target = localDay(day)
@@ -123,16 +139,7 @@ export function scanJobsFoundOn(tabs: ScanTab[], day: Date): TabScanJob[] {
     .filter((job) => scanJobDay(job.dateFound) === target)
     .map((job) => ({ ...job, tabId: tab.id, tabTitle: tab.title })))
   return found
-    .map((job, index) => ({ job, index }))
-    .sort((a, b) => {
-      const left = a.job.fitScore
-      const right = b.job.fitScore
-      if (left !== right) {
-        if (left === null) return 1
-        if (right === null) return -1
-        return right - left
-      }
-      return a.index - b.index
-    })
+    .map((job, index) => ({ job, index, foundAt: scanJobFoundAt(job.dateFound) ?? 0 }))
+    .sort((a, b) => b.foundAt - a.foundAt || b.job.row - a.job.row || a.index - b.index)
     .map(({ job }) => job)
 }

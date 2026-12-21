@@ -65,7 +65,7 @@ Feature: Browse scanned job postings
     And it also has jobs dated on earlier days
     When I open the dashboard
     Then I see how many jobs were found today and only those jobs
-    And the best-fitting jobs are listed first, with unscored jobs after them
+    And the most recently found jobs are listed first
     And each job shows its role, company, location, spreadsheet tab, and a link to its posting
     And I see an All tab and one tab for each spreadsheet tab, each with its number of jobs found today
     When I choose one spreadsheet tab

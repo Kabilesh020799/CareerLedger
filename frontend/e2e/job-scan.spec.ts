@@ -100,6 +100,7 @@ test("shows the jobs Job Scan found today on the dashboard and opens their tab",
       { id: 1, title: 'Ontario Software Engineer', jobs: [
         scanJob(2, 'Platform Engineer', '2026-12-20', 3.5),
         scanJob(3, 'Yesterday Analyst', '2026-12-19', 5),
+        scanJob(4, 'Newest Engineer', '2026-12-20'),
       ] },
       { id: 2, title: 'India Founding Engineer', jobs: [scanJob(2, 'Founding Engineer', '12/20/2026', 4.8)] },
     ] },
@@ -107,12 +108,12 @@ test("shows the jobs Job Scan found today on the dashboard and opens their tab",
 
   await page.goto('/dashboard')
   const panel = page.getByRole('region', { name: 'Jobs found today' })
-  await expect(panel.getByLabel('2 jobs found today')).toBeVisible()
-  await expect(panel.getByRole('list', { name: 'Jobs found today' }).getByRole('heading')).toHaveText(['Founding Engineer', 'Platform Engineer'])
+  await expect(panel.getByLabel('3 jobs found today')).toBeVisible()
+  await expect(panel.getByRole('list', { name: 'Jobs found today' }).getByRole('heading')).toHaveText(['Newest Engineer', 'Platform Engineer', 'Founding Engineer'])
   await expect(panel.getByText('Yesterday Analyst')).toHaveCount(0)
   await expect(panel.getByRole('link', { name: 'Open posting for Platform Engineer at Platform Engineer Co' })).toHaveAttribute('href', 'https://example.invalid/2')
 
-  await expect(panel.getByRole('tab', { name: 'Ontario Software Engineer, 1 job today' })).toBeVisible()
+  await expect(panel.getByRole('tab', { name: 'Ontario Software Engineer, 2 jobs today' })).toBeVisible()
   await panel.getByRole('tab', { name: 'India Founding Engineer, 1 job today' }).click()
   await expect(panel.getByRole('list', { name: 'Jobs found today' }).getByRole('heading')).toHaveText(['Founding Engineer'])
   await panel.getByRole('link', { name: 'Open Job Scan' }).click()
@@ -145,20 +146,21 @@ test('remembers which scanned jobs were opened across reloads on the dashboard a
   await page.goto('/dashboard')
   const panel = page.getByRole('region', { name: 'Jobs found today' })
   const rows = panel.getByRole('list', { name: 'Jobs found today' }).getByRole('listitem')
+  const platformRow = rows.filter({ hasText: 'Platform Engineer' })
   await expect(panel.getByText('0 of 2 viewed')).toBeVisible()
-  await expect(rows.first()).toContainText('Not viewed yet')
+  await expect(platformRow).toContainText('Not viewed yet')
 
   const popup = page.waitForEvent('popup')
   const saved = page.waitForResponse((response) => response.url().endsWith('/api/job-scan/views') && response.request().method() === 'PUT')
   await panel.getByRole('link', { name: 'Open posting for Platform Engineer at Acme' }).click()
   await (await popup).close()
   expect((await saved).status()).toBe(200)
-  await expect(rows.first()).toContainText('Viewed')
+  await expect(platformRow).toContainText('Viewed')
   await expect(panel.getByText('1 of 2 viewed')).toBeVisible()
 
   await page.reload()
   await expect(panel.getByText('1 of 2 viewed')).toBeVisible()
-  await expect(rows.first()).toContainText('Viewed')
+  await expect(platformRow).toContainText('Viewed')
   await expect(panel.getByRole('link', { name: 'Open posting for Platform Engineer at Acme' })).toHaveText('Open again')
   await panel.getByText('Hide viewed').click()
   await expect(rows.getByRole('heading')).toHaveText(['Data Analyst'])

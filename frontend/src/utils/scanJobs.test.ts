@@ -101,10 +101,19 @@ describe('scanJobsFoundOn', () => {
     ] },
   ]
 
-  it('keeps only jobs found on that day across every tab, highest fit first', () => {
+  it('keeps only jobs found on that day across every tab, most recently added first', () => {
     const found = scanJobsFoundOn(tabs, today)
-    expect(found.map((job) => job.role)).toEqual(['Best Fit Today', 'Good Fit Today', 'Unscored Today', 'Second Unscored'])
-    expect(found[0]).toMatchObject({ tabId: 2, tabTitle: 'India' })
+    expect(found.map((job) => job.role)).toEqual(['Good Fit Today', 'Second Unscored', 'Unscored Today', 'Best Fit Today'])
+    expect(found[0]).toMatchObject({ tabId: 1, tabTitle: 'Ontario' })
+  })
+
+  it('puts later times of day first when the sheet records them', () => {
+    const timed = [{ id: 1, title: 'Ontario', jobs: [
+      { row: 2, role: 'Afternoon', company: 'A', location: null, dateFound: '2026-12-20 15:45', sourceUrl: null, fitScore: null },
+      { row: 3, role: 'Morning', company: 'B', location: null, dateFound: '2026-12-20T09:10', sourceUrl: null, fitScore: null },
+      { row: 4, role: 'No Time', company: 'C', location: null, dateFound: '2026-12-20', sourceUrl: null, fitScore: null },
+    ] }]
+    expect(scanJobsFoundOn(timed, today).map((job) => job.role)).toEqual(['Afternoon', 'Morning', 'No Time'])
   })
 
   it('returns nothing when no job was found that day', () => {

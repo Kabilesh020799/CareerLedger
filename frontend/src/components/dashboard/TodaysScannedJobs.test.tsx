@@ -63,20 +63,21 @@ beforeEach(() => {
 afterEach(cleanup)
 
 describe('TodaysScannedJobs', () => {
-  it("lists only today's jobs from every tab, best fit first, with posting links", async () => {
+  it("lists only today's jobs from every tab, latest first, with posting links", async () => {
     vi.mocked(getScanTabs).mockResolvedValue([
       { id: 1, title: 'Ontario', jobs: [
         job(2, 'Platform Engineer', { company: 'Acme', location: 'Toronto, ON', fitScore: 3.5, sourceUrl: 'https://example.invalid/a' }),
         job(3, 'Yesterday Role', { dateFound: yesterday }),
+        job(4, 'Newest Engineer'),
       ] },
       { id: 2, title: 'India', jobs: [job(2, 'Founding Engineer', { fitScore: 4.8 })] },
     ])
     renderPanel()
 
     const list = await screen.findByRole('list', { name: 'Jobs found today' })
-    expect(within(list).getAllByRole('heading').map((heading) => heading.textContent)).toEqual(['Founding Engineer', 'Platform Engineer'])
+    expect(within(list).getAllByRole('heading').map((heading) => heading.textContent)).toEqual(['Newest Engineer', 'Platform Engineer', 'Founding Engineer'])
     expect(screen.queryByText('Yesterday Role')).not.toBeInTheDocument()
-    expect(screen.getByLabelText('2 jobs found today')).toHaveTextContent('2')
+    expect(screen.getByLabelText('3 jobs found today')).toHaveTextContent('3')
     expect(screen.getByLabelText('Fit score 4.8 out of 5')).toBeVisible()
     expect(screen.getByRole('link', { name: 'Open posting for Platform Engineer at Acme' })).toHaveAttribute('href', 'https://example.invalid/a')
     expect(screen.getByRole('link', { name: 'Open Job Scan' })).toHaveAttribute('href', '/job-scan')
@@ -99,7 +100,7 @@ describe('TodaysScannedJobs', () => {
 
     await user.click(within(tabs).getByRole('tab', { name: 'India, 2 jobs today' }))
     const list = screen.getByRole('list', { name: 'Jobs found today' })
-    expect(within(list).getAllByRole('heading').map((heading) => heading.textContent)).toEqual(['Founding Engineer', 'Backend Engineer'])
+    expect(within(list).getAllByRole('heading').map((heading) => heading.textContent)).toEqual(['Backend Engineer', 'Founding Engineer'])
     expect(screen.getByRole('link', { name: 'Open Job Scan' })).toHaveAttribute('href', '/job-scan?tab=2')
 
     await user.click(within(tabs).getByRole('tab', { name: 'Remote, 0 jobs today' }))
@@ -157,7 +158,7 @@ describe('TodaysScannedJobs', () => {
     renderPanel()
 
     const list = await screen.findByRole('list', { name: 'Jobs found today' })
-    const [platform] = within(list).getAllByRole('listitem')
+    const platform = within(list).getAllByRole('listitem').find((item) => item.textContent?.includes('Platform Engineer'))!
     expect(within(platform).getByText('Not viewed yet')).toBeInTheDocument()
     expect(screen.getByText('0 of 2 viewed')).toBeVisible()
     expect(screen.queryByRole('button', { name: /No Link Role/ })).not.toBeInTheDocument()
