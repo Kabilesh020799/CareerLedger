@@ -1,5 +1,6 @@
 import { Alert, Badge, Button, Flex, Heading, Input, Link, NativeSelect, Stack, Tabs, Text } from '@chakra-ui/react'
 import { useMemo, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { PageHeader } from '../components/ui/PageHeader'
 import { LoadingSkeleton, Surface } from '../components/ui/LoadingSkeleton'
 import { isScanDisconnected, useScanTabs } from '../hooks/useScanTabs'
@@ -10,7 +11,8 @@ const jobsPerPage = 25
 
 export function JobScanPage() {
   const scan = useScanTabs()
-  const [selectedTab, setSelectedTab] = useState<string>()
+  const [searchParams] = useSearchParams()
+  const [selectedTab, setSelectedTab] = useState(() => searchParams.get('tab') ?? undefined)
   const tabs = scan.data ?? []
   const activeTab = tabs.find((tab) => String(tab.id) === selectedTab) ?? tabs[0]
   const disconnected = isScanDisconnected(scan.error)

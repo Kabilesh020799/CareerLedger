@@ -60,6 +60,26 @@ Feature: Browse scanned job postings
     When Google Sheets is unavailable
     Then I see a load error and can retry
 
+  Scenario: See the jobs found today on the dashboard
+    Given the connected spreadsheet has jobs dated today in several tabs
+    And it also has jobs dated on earlier days
+    When I open the dashboard
+    Then I see how many jobs were found today and only those jobs
+    And the best-fitting jobs are listed first, with unscored jobs after them
+    And each job shows its role, company, location, spreadsheet tab, and a link to its posting
+    When I choose one spreadsheet tab
+    Then I see only today's jobs from that tab
+    And opening Job Scan from the dashboard shows that tab
+
+  Scenario: Understand an empty or unavailable today's job list
+    Given no job in the connected spreadsheet is dated today
+    When I open the dashboard
+    Then I see that no new jobs have been found today yet
+    When Google Sheets is unavailable
+    Then I see that today's jobs could not be loaded and can retry
+    When my account is not connected to Job Scan
+    Then the dashboard does not show the jobs found today
+
   Scenario: Keep the spreadsheet private
     Given I am signed in to an account without access to the configured spreadsheet
     When I request the job list

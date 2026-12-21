@@ -13,6 +13,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Browse live job postings from a connected Google Sheets spreadsheet in CareerLedger, with automatic updates while Job Scan is open. Each spreadsheet tab that lists jobs gets its own tab in Job Scan, and chart or dashboard tabs are skipped.
 - Search Job Scan by role, company, or location, filter by company or location, and sort by date, highest fit, company, or role within the open tab.
 - Show each job's fit score in Job Scan wherever the spreadsheet has a Fit Score column.
+- Show the jobs Job Scan found today on the dashboard, best fit first, with a count, a filter for each spreadsheet tab, posting links, and a shortcut to that tab in Job Scan.
 - Copy each application you add into its own tab of your Job Scan spreadsheet, once the tab name is configured and the spreadsheet is shared for editing, with a command to copy the applications you already have.
 - Keep statuses in sync both ways with that tab: changing a status in CareerLedger updates the cell within a few seconds, and edited Status cells are applied at the next sync, which runs when the backend starts, every 24 hours, and after changes in CareerLedger, with each change recorded in the application's timeline.
 - Search current LinkedIn postings by keywords and location from the new LinkedIn Jobs page in the Tools navigation, with a date-posted filter and date sorting, once a SearchApi key and allowed accounts are configured.

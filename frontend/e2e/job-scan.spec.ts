@@ -88,3 +88,41 @@ test('opens Job Scan on mobile and explains an unavailable connection', async ({
   await page.getByRole('link', { name: 'Job Scan' }).click()
   await expect(page.getByText('Job Scan is not connected for this account')).toBeVisible()
 })
+
+test("shows the jobs Job Scan found today on the dashboard and opens their tab", async ({ page }) => {
+  await signInAsDemoUser(page)
+  await page.clock.setFixedTime(new Date('2026-12-20T10:00:00'))
+  const scanJob = (row: number, role: string, dateFound: string, fitScore: number | null = null) => ({
+    row, role, company: `${role} Co`, dateFound, location: 'Remote', sourceUrl: `https://example.invalid/${row}`, fitScore,
+  })
+  await page.route('**/api/job-scan', (route) => route.fulfill({
+    json: { tabs: [
+      { id: 1, title: 'Ontario Software Engineer', jobs: [
+        scanJob(2, 'Platform Engineer', '2026-12-20', 3.5),
+        scanJob(3, 'Yesterday Analyst', '2026-12-19', 5),
+      ] },
+      { id: 2, title: 'India Founding Engineer', jobs: [scanJob(2, 'Founding Engineer', '12/20/2026', 4.8)] },
+    ] },
+  }))
+
+  await page.goto('/dashboard')
+  const panel = page.getByRole('region', { name: 'Jobs found today' })
+  await expect(panel.getByLabel('2 jobs found today')).toBeVisible()
+  await expect(panel.getByRole('list', { name: 'Jobs found today' }).getByRole('heading')).toHaveText(['Founding Engineer', 'Platform Engineer'])
+  await expect(panel.getByText('Yesterday Analyst')).toHaveCount(0)
+  await expect(panel.getByRole('link', { name: 'Open posting for Platform Engineer at Platform Engineer Co' })).toHaveAttribute('href', 'https://example.invalid/2')
+
+  await panel.getByRole('button', { name: 'India Founding Engineer, 1 job' }).click()
+  await expect(panel.getByRole('list', { name: 'Jobs found today' }).getByRole('heading')).toHaveText(['Founding Engineer'])
+  await panel.getByRole('link', { name: 'Open Job Scan' }).click()
+  await expect(page).toHaveURL(/\/job-scan\?tab=2$/)
+  await expect(page.getByRole('tab', { name: 'India Founding Engineer, 1 job' })).toHaveAttribute('aria-selected', 'true')
+})
+
+test('hides the dashboard job panel for accounts without Job Scan', async ({ page }) => {
+  await signInAsDemoUser(page)
+  await page.route('**/api/job-scan', (route) => route.fulfill({ status: 404, json: {} }))
+  await page.goto('/dashboard')
+  await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Jobs found today' })).toHaveCount(0)
+})

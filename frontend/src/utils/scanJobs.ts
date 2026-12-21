@@ -1,4 +1,4 @@
-import type { ScanJob } from '../services/job-scan.service'
+import type { ScanJob, ScanTab } from '../services/job-scan.service'
 
 export const scanSortOrders = ['sheet', 'newest', 'oldest', 'fit', 'company', 'role'] as const
 export type ScanSortOrder = (typeof scanSortOrders)[number]
@@ -71,4 +71,54 @@ export function viewScanJobs(jobs: ScanJob[], view: ScanJobView) {
     if (left === null || right === null) return Number(left === null) - Number(right === null)
     return direction * (left - right)
   })
+}
+
+/** A scanned job together with the spreadsheet tab it came from. */
+export type TabScanJob = ScanJob & { tabId: number; tabTitle: string }
+
+const isoDatePrefix = /^(\d{4})-(\d{1,2})-(\d{1,2})(?:$|[T\s])/
+
+/**
+ * Reads a spreadsheet date as a local calendar day (`YYYY-MM-DD`). ISO dates
+ * such as `2026-12-20` are taken as that day in the viewer's time zone rather
+ * than UTC midnight, so they never shift to the previous evening. Other
+ * formats ("12/20/2026", "Dec 20, 2026") use the browser's date parser.
+ */
+export function scanJobDay(value: string | null) {
+  if (!value) return null
+  const iso = isoDatePrefix.exec(value.trim())
+  const date = iso ? new Date(Number(iso[1]), Number(iso[2]) - 1, Number(iso[3])) : new Date(value)
+  if (Number.isNaN(date.getTime())) return null
+  return localDay(date)
+}
+
+/** The viewer's local calendar day for a moment, as `YYYY-MM-DD`. */
+export function localDay(date: Date) {
+  const pad = (part: number) => String(part).padStart(2, '0')
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
+}
+
+/**
+ * Jobs from every tab whose date found falls on the same local day as `day`.
+ * Highest fit scores come first and unscored jobs last; ties keep tab order,
+ * then sheet order.
+ */
+export function scanJobsFoundOn(tabs: ScanTab[], day: Date): TabScanJob[] {
+  const target = localDay(day)
+  const found = tabs.flatMap((tab) => tab.jobs
+    .filter((job) => scanJobDay(job.dateFound) === target)
+    .map((job) => ({ ...job, tabId: tab.id, tabTitle: tab.title })))
+  return found
+    .map((job, index) => ({ job, index }))
+    .sort((a, b) => {
+      const left = a.job.fitScore
+      const right = b.job.fitScore
+      if (left !== right) {
+        if (left === null) return 1
+        if (right === null) return -1
+        return right - left
+      }
+      return a.index - b.index
+    })
+    .map(({ job }) => job)
 }

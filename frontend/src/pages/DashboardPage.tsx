@@ -10,6 +10,7 @@ import { getApiErrorMessage } from '../utils/apiError'
 import { LoadingSkeleton } from '../components/ui/LoadingSkeleton'
 import { PageHeader } from '../components/ui/PageHeader'
 import { UpcomingSprintSummary } from '../components/dashboard/UpcomingSprintSummary'
+import { TodaysScannedJobs } from '../components/dashboard/TodaysScannedJobs'
 
 export function DashboardPage() {
   const summaryQuery = useDashboardSummary()
@@ -40,6 +41,7 @@ export function DashboardPage() {
       {summaryQuery.isSuccess && (
         <>
           <DashboardContent summary={summaryQuery.data} />
+          <TodaysScannedJobs />
           <UpcomingSprintSummary />
           <AttentionPanel />
           <PerformanceInsights summary={summaryQuery.data} />

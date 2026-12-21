@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { ScanJob } from '../services/job-scan.service'
-import { defaultScanJobView, hasFitScores, scanFilterOptions, viewScanJobs } from './scanJobs'
+import { defaultScanJobView, hasFitScores, localDay, scanFilterOptions, scanJobDay, scanJobsFoundOn, viewScanJobs } from './scanJobs'
 
 const jobs: ScanJob[] = [
   { row: 2, role: 'Frontend Engineer', company: 'Shopify', location: 'Toronto, ON', dateFound: '2026-12-01', sourceUrl: null, fitScore: 3.5 },
@@ -45,5 +45,52 @@ describe('scanFilterOptions', () => {
   it('lists distinct non-empty values alphabetically', () => {
     expect(scanFilterOptions(jobs, 'company')).toEqual(['airbnb', 'Intuit', 'Shopify'])
     expect(scanFilterOptions(jobs, 'location')).toEqual(['Remote', 'Toronto, ON'])
+  })
+})
+
+describe('scanJobDay', () => {
+  it('reads ISO dates as the local calendar day, not UTC midnight', () => {
+    expect(scanJobDay('2026-12-20')).toBe('2026-12-20')
+    expect(scanJobDay('2026-12-20 09:15')).toBe('2026-12-20')
+    expect(scanJobDay(' 2026-1-5 ')).toBe('2026-01-05')
+  })
+
+  it('reads other common spreadsheet formats and rejects blanks or text', () => {
+    expect(scanJobDay('12/20/2026')).toBe('2026-12-20')
+    expect(scanJobDay('Dec 20, 2026')).toBe('2026-12-20')
+    expect(scanJobDay(null)).toBeNull()
+    expect(scanJobDay('')).toBeNull()
+    expect(scanJobDay('soon')).toBeNull()
+  })
+
+  it('formats a moment as its local day', () => {
+    expect(localDay(new Date(2026, 0, 9, 23, 59))).toBe('2026-01-09')
+  })
+})
+
+describe('scanJobsFoundOn', () => {
+  const today = new Date(2026, 11, 20, 8, 30)
+  const tabs = [
+    { id: 1, title: 'Ontario', jobs: [
+      { row: 2, role: 'Old Role', company: 'A', location: null, dateFound: '2026-12-19', sourceUrl: null, fitScore: 5 },
+      { row: 3, role: 'Unscored Today', company: 'B', location: null, dateFound: '2026-12-20', sourceUrl: null, fitScore: null },
+      { row: 4, role: 'Good Fit Today', company: 'C', location: null, dateFound: '12/20/2026', sourceUrl: null, fitScore: 3 },
+    ] },
+    { id: 2, title: 'India', jobs: [
+      { row: 2, role: 'Best Fit Today', company: 'D', location: null, dateFound: '2026-12-20', sourceUrl: null, fitScore: 4.5 },
+      { row: 3, role: 'Undated', company: 'E', location: null, dateFound: null, sourceUrl: null, fitScore: 4.9 },
+      { row: 4, role: 'Second Unscored', company: 'F', location: null, dateFound: 'Dec 20, 2026', sourceUrl: null, fitScore: null },
+    ] },
+  ]
+
+  it('keeps only jobs found on that day across every tab, highest fit first', () => {
+    const found = scanJobsFoundOn(tabs, today)
+    expect(found.map((job) => job.role)).toEqual(['Best Fit Today', 'Good Fit Today', 'Unscored Today', 'Second Unscored'])
+    expect(found[0]).toMatchObject({ tabId: 2, tabTitle: 'India' })
+  })
+
+  it('returns nothing when no job was found that day', () => {
+    expect(scanJobsFoundOn(tabs, new Date(2026, 11, 21))).toEqual([])
+    expect(scanJobsFoundOn([], today)).toEqual([])
   })
 })

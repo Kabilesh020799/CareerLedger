@@ -10,6 +10,9 @@ import { DashboardPage } from './DashboardPage'
 
 vi.mock('../hooks/useDashboardSummary', () => ({ useDashboardSummary: vi.fn() }))
 vi.mock('../hooks/useScheduledSprints', () => ({ useScheduledSprints: vi.fn() }))
+vi.mock('../components/dashboard/TodaysScannedJobs', () => ({
+  TodaysScannedJobs: () => <section aria-label="Jobs found today panel" />,
+}))
 vi.mock('../components/reminders/DashboardReminders', () => ({
   DashboardReminders: () => <div>Reminder overview</div>,
 }))
@@ -85,6 +88,7 @@ describe('DashboardPage', () => {
     renderPage()
 
     expect(within(screen.getByRole('article', { name: 'Total applications' })).getByText('9')).toBeInTheDocument()
+    expect(screen.getByRole('region', { name: 'Jobs found today panel' })).toBeInTheDocument()
     expect(within(screen.getByRole('article', { name: 'Created since Monday' })).getByText('3')).toBeInTheDocument()
     expect(within(screen.getByRole('article', { name: 'Offers' })).getByText('1')).toBeInTheDocument()
     expect(within(screen.getByRole('article', { name: 'Screening progression' })).getByText('57.1%')).toBeInTheDocument()

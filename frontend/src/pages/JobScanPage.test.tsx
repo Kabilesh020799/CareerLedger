@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { AxiosError } from 'axios'
+import { MemoryRouter } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { AppProvider } from '../components/ui/AppProvider'
 import { getScanTabs, type ScanJob } from '../services/job-scan.service'
@@ -16,11 +17,13 @@ function job(row: number, role: string, overrides: Partial<ScanJob> = {}): ScanJ
   return { row, role, company: 'Example', location: 'Remote', dateFound: '2026-12-01', sourceUrl: 'https://example.invalid/post', fitScore: null, ...overrides }
 }
 
-function renderPage() {
+function renderPage(path = '/job-scan') {
   const queryClient = new QueryClient()
   return render(
     <AppProvider>
-      <QueryClientProvider client={queryClient}><JobScanPage /></QueryClientProvider>
+      <MemoryRouter initialEntries={[path]}>
+        <QueryClientProvider client={queryClient}><JobScanPage /></QueryClientProvider>
+      </MemoryRouter>
     </AppProvider>,
   )
 }
@@ -32,6 +35,18 @@ afterEach(() => {
 })
 
 describe('JobScanPage', () => {
+  it('opens the tab named in the link, such as one chosen on the dashboard', async () => {
+    vi.mocked(getScanTabs).mockResolvedValue([
+      { id: 1, title: 'Ontario', jobs: [job(2, 'Platform Engineer')] },
+      { id: 7, title: 'India', jobs: [job(2, 'Founding Engineer')] },
+    ])
+    renderPage('/job-scan?tab=7')
+
+    expect(await screen.findByRole('heading', { name: 'Founding Engineer' })).toBeVisible()
+    expect(screen.getByRole('tab', { name: 'India, 1 job' })).toHaveAttribute('aria-selected', 'true')
+    expect(screen.queryByRole('heading', { name: 'Platform Engineer' })).not.toBeInTheDocument()
+  })
+
   it('lists posting details and lets users reach later rows', async () => {
     const user = userEvent.setup()
     vi.mocked(getScanTabs).mockResolvedValue([
