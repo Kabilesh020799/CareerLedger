@@ -59,3 +59,27 @@ test('account deletion asks for confirmation and rejects a wrong email', async (
   await expect(dialog).toBeHidden()
   await expect(page).toHaveURL(/\/profile$/)
 })
+
+test('the signed-in user at the bottom of the sidebar opens the profile', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await signInAsDemoUser(page)
+
+  const profileLink = page.getByRole('link', { name: /^Open profile for / })
+  await expect(profileLink).toBeVisible()
+  await expect(profileLink).toContainText('View profile')
+  await profileLink.click()
+  await expect(page).toHaveURL(/\/profile$/)
+  await expect(page.getByRole('heading', { name: 'Profile', level: 1 })).toBeVisible()
+  await expect(profileLink).toHaveAttribute('aria-current', 'page')
+  await expect(page.getByRole('navigation', { name: 'Primary navigation' }).getByRole('link', { name: 'Profile', exact: true })).toHaveCount(0)
+})
+
+test('the profile is reachable from More navigation on a phone', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await signInAsDemoUser(page)
+
+  await page.getByRole('button', { name: 'Open more navigation' }).click()
+  await page.getByRole('link', { name: /^Open profile for / }).click()
+  await expect(page).toHaveURL(/\/profile$/)
+  await expect(page.getByRole('region', { name: 'Profile summary' })).toBeVisible()
+})

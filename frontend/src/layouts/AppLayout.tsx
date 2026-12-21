@@ -1,11 +1,11 @@
-import { Alert, Badge, Box, Button, Center, Container, Flex, Heading, Link, Spinner, Stack, Text } from '@chakra-ui/react'
+import { Alert, Avatar, Badge, Box, Button, Center, Container, Flex, Heading, Link, Spinner, Stack, Text } from '@chakra-ui/react'
 import { useEffect, useId, useRef, useState } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useLogout } from '../hooks/useLogout'
 import { useSession } from '../hooks/useSession'
 import { ThemeToggle } from '../components/ui/ThemeToggle'
 import { useGmailUpdateReviews } from '../hooks/useGmailUpdateReviews'
-import { Archive as ArchiveIcon, Bell, BriefcaseBusiness, CalendarDays, ChevronDown, Columns3, Database, FileText, Gauge, Mail, Menu, Puzzle, Search, ShieldCheck, TextSearch, UserRound, Users, X } from 'lucide-react'
+import { Archive as ArchiveIcon, Bell, BriefcaseBusiness, CalendarDays, ChevronDown, Columns3, Database, FileText, Gauge, Mail, Menu, Puzzle, Search, ShieldCheck, TextSearch, Users, X } from 'lucide-react'
 import { useWorkspace } from '../hooks/useWorkspace'
 import { CustomSelect } from '../components/ui/CustomSelect'
 
@@ -25,7 +25,6 @@ const navigation = [
     { label: 'Browser extension', to: '/browser-extension', icon: Puzzle },
   ] },
   { label: 'Settings', items: [
-    { label: 'Profile', to: '/profile', icon: UserRound },
     { label: 'Notifications', to: '/notifications', icon: Bell },
     { label: 'Team', to: '/team', icon: Users },
     { label: 'Data', to: '/data', icon: Database },
@@ -51,6 +50,7 @@ export function AppLayout() {
   const navigationPanelRef = useRef<HTMLDivElement>(null)
   const workspace = useWorkspace()
   const pendingGmailUpdates = gmailReviews.data?.length ?? 0
+  const displayName = session.data?.user?.name || session.data?.user?.username || session.data?.user?.email || 'Your profile'
   const accountNavigation = navigation.map((group) => group.label === 'Tools'
     ? { ...group, items: group.items.filter((item) => item.to !== '/gmail' || session.data?.user?.gmailSyncEnabled) }
     : group)
@@ -207,9 +207,20 @@ export function AppLayout() {
 
               <Stack gap="3" pt="4" borderColor="border" borderTopWidth="1px">
                 {workspace.workspaceId && <CustomSelect aria-label="Active workspace" value={workspace.workspaceId} options={(workspace.memberships??[]).map(item=>({label:item.workspace.name,value:item.workspace.id}))} onChange={workspace.setWorkspaceId} />}
-                <Text fontSize="sm" fontWeight="medium" truncate>
-                  {session.data?.user?.name ?? session.data?.user?.email}
-                </Text>
+                <Link asChild aria-label={`Open profile for ${displayName}`} borderRadius="lg" color="fg" mx="-2" px="2" py="2" _currentPage={{ bg: 'brand.subtle' }} _hover={{ bg: 'bg.muted', textDecoration: 'none' }}>
+                  <NavLink to="/profile">
+                    <Flex align="center" gap="3" minW="0" w="full">
+                      <Avatar.Root colorPalette="brand" flexShrink="0" size="sm">
+                        <Avatar.Fallback name={displayName} />
+                        {session.data?.user?.avatarUrl && <Avatar.Image alt="" src={session.data.user.avatarUrl} referrerPolicy="no-referrer" />}
+                      </Avatar.Root>
+                      <Box minW="0">
+                        <Text fontSize="sm" fontWeight="medium" truncate>{displayName}</Text>
+                        <Text color="fg.muted" fontSize="xs">View profile</Text>
+                      </Box>
+                    </Flex>
+                  </NavLink>
+                </Link>
                 <Flex gap="2" wrap="nowrap" w="full">
                   <Button flex="1" minH="10" minW="0" whiteSpace="nowrap" variant="outline" size="sm" onClick={signOut} loading={logout.isPending}>
                     Sign out

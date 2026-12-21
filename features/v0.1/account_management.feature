@@ -1,4 +1,10 @@
 Feature: Account management
+  Scenario: Open the profile from the sidebar
+    Given I am signed in
+    When I choose my name at the bottom of the navigation
+    Then my profile opens
+    And my name is marked as the current page
+
   Scenario: View the profile summary
     Given I am signed in
     When I open my profile
