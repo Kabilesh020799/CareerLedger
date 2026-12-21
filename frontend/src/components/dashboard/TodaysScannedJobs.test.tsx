@@ -60,21 +60,29 @@ describe('TodaysScannedJobs', () => {
     expect(screen.getByRole('link', { name: 'Open Job Scan' })).toHaveAttribute('href', '/job-scan')
   })
 
-  it('filters by spreadsheet tab and links to that tab in Job Scan', async () => {
+  it('shows a tab for each spreadsheet tab with only its jobs found today', async () => {
     const user = userEvent.setup()
     vi.mocked(getScanTabs).mockResolvedValue([
       { id: 1, title: 'Ontario', jobs: [job(2, 'Platform Engineer')] },
       { id: 2, title: 'India', jobs: [job(2, 'Founding Engineer'), job(3, 'Backend Engineer')] },
+      { id: 3, title: 'Remote', jobs: [job(2, 'Old Remote Role', { dateFound: yesterday })] },
     ])
     renderPanel()
 
-    const filters = await screen.findByRole('group', { name: "Filter today's jobs by spreadsheet tab" })
-    expect(within(filters).getByRole('button', { name: 'All tabs, 3 jobs' })).toHaveAttribute('aria-pressed', 'true')
-    await user.click(within(filters).getByRole('button', { name: 'India, 2 jobs' }))
+    const tabs = await screen.findByRole('tablist', { name: 'Jobs found today by spreadsheet tab' })
+    expect(within(tabs).getAllByRole('tab').map((tab) => tab.getAttribute('aria-label'))).toEqual([
+      'All, 3 jobs today', 'Ontario, 1 job today', 'India, 2 jobs today', 'Remote, 0 jobs today',
+    ])
+    expect(within(tabs).getByRole('tab', { name: 'All, 3 jobs today' })).toHaveAttribute('aria-selected', 'true')
 
+    await user.click(within(tabs).getByRole('tab', { name: 'India, 2 jobs today' }))
     const list = screen.getByRole('list', { name: 'Jobs found today' })
     expect(within(list).getAllByRole('heading').map((heading) => heading.textContent)).toEqual(['Founding Engineer', 'Backend Engineer'])
     expect(screen.getByRole('link', { name: 'Open Job Scan' })).toHaveAttribute('href', '/job-scan?tab=2')
+
+    await user.click(within(tabs).getByRole('tab', { name: 'Remote, 0 jobs today' }))
+    expect(screen.getByText('No new jobs in Remote today')).toBeVisible()
+    expect(screen.queryByText('Old Remote Role')).not.toBeInTheDocument()
   })
 
   it('shows a preview of long lists and expands to every job', async () => {

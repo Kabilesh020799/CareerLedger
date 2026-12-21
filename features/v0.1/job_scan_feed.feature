@@ -67,9 +67,12 @@ Feature: Browse scanned job postings
     Then I see how many jobs were found today and only those jobs
     And the best-fitting jobs are listed first, with unscored jobs after them
     And each job shows its role, company, location, spreadsheet tab, and a link to its posting
+    And I see an All tab and one tab for each spreadsheet tab, each with its number of jobs found today
     When I choose one spreadsheet tab
     Then I see only today's jobs from that tab
     And opening Job Scan from the dashboard shows that tab
+    When I choose a spreadsheet tab with no jobs found today
+    Then I see that the tab has no new jobs today
 
   Scenario: Understand an empty or unavailable today's job list
     Given no job in the connected spreadsheet is dated today

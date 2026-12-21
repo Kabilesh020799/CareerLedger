@@ -112,7 +112,8 @@ test("shows the jobs Job Scan found today on the dashboard and opens their tab",
   await expect(panel.getByText('Yesterday Analyst')).toHaveCount(0)
   await expect(panel.getByRole('link', { name: 'Open posting for Platform Engineer at Platform Engineer Co' })).toHaveAttribute('href', 'https://example.invalid/2')
 
-  await panel.getByRole('button', { name: 'India Founding Engineer, 1 job' }).click()
+  await expect(panel.getByRole('tab', { name: 'Ontario Software Engineer, 1 job today' })).toBeVisible()
+  await panel.getByRole('tab', { name: 'India Founding Engineer, 1 job today' }).click()
   await expect(panel.getByRole('list', { name: 'Jobs found today' }).getByRole('heading')).toHaveText(['Founding Engineer'])
   await panel.getByRole('link', { name: 'Open Job Scan' }).click()
   await expect(page).toHaveURL(/\/job-scan\?tab=2$/)
