@@ -388,7 +388,7 @@ test('add a note and record a status change in the application timeline', async 
 
   await expect(page.getByText('No timeline activity yet')).toBeVisible()
   await page.getByLabel(/Occurrence date/).fill('2026-08-07')
-  await page.getByLabel(/Note/).fill('Followed up with the recruiter.')
+  await page.getByRole('textbox', { name: 'Note', exact: true }).fill('Followed up with the recruiter.')
   await page.getByRole('button', { name: 'Add note' }).click()
   await expect(page.getByText('Followed up with the recruiter.')).toBeVisible()
 

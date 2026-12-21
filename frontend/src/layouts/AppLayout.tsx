@@ -134,13 +134,16 @@ export function AppLayout() {
         borderColor="border"
         borderRightWidth={{ lg: '1px' }}
         borderBottomWidth={{ base: '1px', lg: '0' }}
+        alignSelf={{ lg: 'flex-start' }}
         flexShrink="0"
-        position={{ base: 'sticky', lg: 'static' }}
+        h={{ lg: '100dvh' }}
+        overflowY={{ lg: 'auto' }}
+        position="sticky"
         top="0"
         w={{ base: 'full', lg: '16rem' }}
         zIndex="docked"
       >
-        <Stack gap={{ base: '0', lg: '7' }} minH={{ lg: '100vh' }} px={{ base: '4', sm: '6', lg: '5' }} py={{ base: '3', lg: '6' }} position={{ lg: 'sticky' }} top="0">
+        <Stack gap={{ base: '0', lg: '7' }} minH={{ lg: 'full' }} px={{ base: '4', sm: '6', lg: '5' }} py={{ base: '3', lg: '6' }}>
           <Flex align="center" gap="3" justify="space-between">
             <Flex align="center" gap="3" minW="0">
             <Flex align="center" bg="brand.solid" borderRadius="lg" color="brand.contrast" fontWeight="bold" h="9" justify="center" shadow="sm" w="9">CL</Flex>

@@ -195,16 +195,25 @@ test('desktop layout keeps persistent navigation beside bounded content', async 
   await expectNoPageOverflow(page)
 })
 
-test('keeps the desktop sidebar within the viewport height without page scroll', async ({ page }) => {
+test('keeps the desktop sidebar within the viewport height while long pages scroll', async ({ page }) => {
   await page.setViewportSize({ width: 1024, height: 768 })
   await signInAsDemoUser(page)
-  await expect(page.getByRole('button', { name: 'Sign out' })).toBeVisible()
+  const signOut = page.getByRole('button', { name: 'Sign out' })
+  await expect(signOut).toBeVisible()
 
   const sidebar = page.locator('header').first()
-  const bounds = await sidebar.boundingBox()
-  expect(bounds).not.toBeNull()
-  expect(bounds!.y + bounds!.height).toBeLessThanOrEqual(768 + 1)
+  const expectSidebarInViewport = async () => {
+    const bounds = await sidebar.boundingBox()
+    expect(bounds).not.toBeNull()
+    expect(bounds!.y).toBeGreaterThanOrEqual(-1)
+    expect(bounds!.y + bounds!.height).toBeLessThanOrEqual(768 + 1)
+    await expect(signOut).toBeInViewport()
+  }
+  await expectSidebarInViewport()
 
-  const pageHeight = await page.evaluate(() => document.documentElement.scrollHeight)
-  expect(pageHeight).toBeLessThanOrEqual(768 + 1)
+  // The seeded applications list is taller than the window, so the page scrolls but the sidebar stays put.
+  expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeGreaterThan(768)
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0)
+  await expectSidebarInViewport()
 })
