@@ -38,6 +38,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Show the account totals on the admin page as one ruled strip.
 - Keep Email sync off for every account until an administrator enables it. Existing accounts lose Gmail connect, manual, and automatic synchronization until enabled, and accounts without access see an explanation on the Email sync page instead of the connect action.
 
+### Security
+
+- Clear the high and critical dependency advisories that blocked releases: patched Express, body-parser, multer, Zod, Axios, React Router, Vite, and other transitive packages; upgraded Nodemailer to 10 and Vitest to 5; and pinned Prisma's `effect` dependency to a patched 3.x release.
+
 ## [3.34.2] - 2026-09-02
 
 ### Security
