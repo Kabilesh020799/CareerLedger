@@ -65,6 +65,22 @@ export const openApiDocument: OpenAPIV3.Document = {
           jobs: { type: "array", items: { $ref: "#/components/schemas/ScanJob" } },
         },
       },
+      JobScanView: {
+        type: "object",
+        required: ["url", "viewedAt"],
+        properties: {
+          url: { type: "string", format: "uri", description: "Normalized posting link." },
+          viewedAt: { type: "string", format: "date-time", description: "When the user last opened the posting." },
+        },
+      },
+      JobScanViewInput: {
+        type: "object",
+        required: ["url"],
+        additionalProperties: false,
+        properties: {
+          url: { type: "string", format: "uri", maxLength: 2048, description: "HTTP or HTTPS posting link, as Job Scan returned it." },
+        },
+      },
       LinkedInJob: {
         type: "object",
         required: ["id", "title", "company", "location", "postedOn", "postedAgo", "url"],

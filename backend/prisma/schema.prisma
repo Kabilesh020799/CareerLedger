@@ -272,6 +272,7 @@ model User {
   workspaceInvitationsSent WorkspaceInvitation[]    @relation("WorkspaceInvitationSender")
   calendarFeedTokens       CalendarFeedToken[]
   calendarItems            CalendarItem[]
+  jobScanViews             JobScanView[]
 }
 
 model EmailVerificationToken {
@@ -348,6 +349,21 @@ model CalendarFeedToken {
   createdAt DateTime  @default(now())
 
   @@index([userId, createdAt])
+}
+
+/// A Job Scan posting the user has opened, keyed by its normalized posting URL
+/// so the mark survives spreadsheet row moves and edits to other columns.
+model JobScanView {
+  id       String   @id @default(cuid())
+  userId   String
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// SHA-256 of `url`, so long posting URLs fit a unique index.
+  urlHash  String
+  url      String
+  viewedAt DateTime @default(now())
+
+  @@unique([userId, urlHash])
+  @@index([userId, viewedAt])
 }
 
 model CalendarItem {

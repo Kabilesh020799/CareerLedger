@@ -127,3 +127,52 @@ test('hides the dashboard job panel for accounts without Job Scan', async ({ pag
   await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Jobs found today' })).toHaveCount(0)
 })
+
+test('remembers which scanned jobs were opened across reloads on the dashboard and in Job Scan', async ({ page }) => {
+  await signInAsDemoUser(page)
+  await page.clock.setFixedTime(new Date('2026-12-20T10:00:00'))
+  // Unique links keep this test independent of views saved by earlier runs.
+  const run = Date.now()
+  const link = (name: string) => `https://example.invalid/${run}/${name}`
+  await page.route('**/example.invalid/**', (route) => route.fulfill({ body: 'Posting' }))
+  await page.route('**/api/job-scan', (route) => route.fulfill({
+    json: { tabs: [{ id: 1, title: 'Ontario Software Engineer', jobs: [
+      { row: 2, role: 'Platform Engineer', company: 'Acme', dateFound: '2026-12-20', location: 'Remote', sourceUrl: link('platform'), fitScore: 4.5 },
+      { row: 3, role: 'Data Analyst', company: 'Beta', dateFound: '2026-12-20', location: 'Toronto, ON', sourceUrl: link('analyst'), fitScore: null },
+    ] }] },
+  }))
+
+  await page.goto('/dashboard')
+  const panel = page.getByRole('region', { name: 'Jobs found today' })
+  const rows = panel.getByRole('list', { name: 'Jobs found today' }).getByRole('listitem')
+  await expect(panel.getByText('0 of 2 viewed')).toBeVisible()
+  await expect(rows.first()).toContainText('Not viewed yet')
+
+  const popup = page.waitForEvent('popup')
+  const saved = page.waitForResponse((response) => response.url().endsWith('/api/job-scan/views') && response.request().method() === 'PUT')
+  await panel.getByRole('link', { name: 'Open posting for Platform Engineer at Acme' }).click()
+  await (await popup).close()
+  expect((await saved).status()).toBe(200)
+  await expect(rows.first()).toContainText('Viewed')
+  await expect(panel.getByText('1 of 2 viewed')).toBeVisible()
+
+  await page.reload()
+  await expect(panel.getByText('1 of 2 viewed')).toBeVisible()
+  await expect(rows.first()).toContainText('Viewed')
+  await expect(panel.getByRole('link', { name: 'Open posting for Platform Engineer at Acme' })).toHaveText('Open again')
+  await panel.getByText('Hide viewed').click()
+  await expect(rows.getByRole('heading')).toHaveText(['Data Analyst'])
+
+  await page.goto('/job-scan')
+  await page.getByRole('combobox', { name: 'Filter by viewed status' }).selectOption({ label: 'Viewed' })
+  const headings = page.getByRole('main').getByRole('heading', { level: 2 })
+  await expect(headings).toHaveText(['Platform Engineer'])
+  await page.getByRole('button', { name: 'Mark Platform Engineer at Acme as not viewed' }).click()
+  await expect(page.getByText('No jobs in Ontario Software Engineer match your search and filters.')).toBeVisible()
+  await page.getByRole('combobox', { name: 'Filter by viewed status' }).selectOption({ label: 'Not viewed' })
+  await expect(headings).toHaveText(['Platform Engineer', 'Data Analyst'])
+
+  await page.reload()
+  await page.getByRole('combobox', { name: 'Filter by viewed status' }).selectOption({ label: 'Viewed' })
+  await expect(page.getByText('No jobs in Ontario Software Engineer match your search and filters.')).toBeVisible()
+})

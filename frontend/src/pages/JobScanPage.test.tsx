@@ -5,13 +5,18 @@ import { AxiosError } from 'axios'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { AppProvider } from '../components/ui/AppProvider'
-import { getScanTabs, type ScanJob } from '../services/job-scan.service'
+import { getJobScanViews, getScanTabs, markJobScanUnviewed, markJobScanViewed, type ScanJob } from '../services/job-scan.service'
 import { JobScanPage } from './JobScanPage'
 
 vi.mock('../hooks/useSession', () => ({
   useSession: () => ({ data: { user: { id: 'owner' } } }),
 }))
-vi.mock('../services/job-scan.service', () => ({ getScanTabs: vi.fn() }))
+vi.mock('../services/job-scan.service', () => ({
+  getScanTabs: vi.fn(),
+  getJobScanViews: vi.fn(async () => []),
+  markJobScanViewed: vi.fn(),
+  markJobScanUnviewed: vi.fn(),
+}))
 
 function job(row: number, role: string, overrides: Partial<ScanJob> = {}): ScanJob {
   return { row, role, company: 'Example', location: 'Remote', dateFound: '2026-12-01', sourceUrl: 'https://example.invalid/post', fitScore: null, ...overrides }
@@ -28,10 +33,24 @@ function renderPage(path = '/job-scan') {
   )
 }
 
+/** In-memory stand-in for the viewed-jobs API, so refetches return saved changes. */
+const savedViews = new Map<string, string>()
+function resetViewStore() {
+  savedViews.clear()
+  vi.mocked(getJobScanViews).mockImplementation(async () => [...savedViews].map(([url, viewedAt]) => ({ url, viewedAt })))
+  vi.mocked(markJobScanViewed).mockImplementation(async (url) => {
+    const viewedAt = new Date().toISOString()
+    savedViews.set(url, viewedAt)
+    return { url, viewedAt }
+  })
+  vi.mocked(markJobScanUnviewed).mockImplementation(async (url) => { savedViews.delete(url) })
+}
+
 afterEach(() => {
   cleanup()
   vi.useRealTimers()
   vi.resetAllMocks()
+  vi.mocked(getJobScanViews).mockResolvedValue([])
 })
 
 describe('JobScanPage', () => {
@@ -202,5 +221,39 @@ describe('JobScanPage', () => {
     expect(await screen.findByRole('status')).toHaveTextContent('No jobs were found in Scan Feed.')
     await act(async () => { await vi.advanceTimersByTimeAsync(60_000) })
     expect(await screen.findByRole('heading', { name: 'Newly scanned role' })).toBeVisible()
+  })
+
+  it('marks opened postings as viewed and filters by viewed status', async () => {
+    const user = userEvent.setup()
+    resetViewStore()
+    savedViews.set('https://example.invalid/b', new Date().toISOString())
+    vi.mocked(getScanTabs).mockResolvedValue([{ id: 1, title: 'Scan Feed', jobs: [
+      job(2, 'Frontend Engineer', { sourceUrl: 'https://example.invalid/a' }),
+      job(3, 'Backend Developer', { sourceUrl: 'https://example.invalid/b' }),
+      job(4, 'Staff Engineer', { sourceUrl: 'https://example.invalid/c' }),
+    ] }])
+    renderPage()
+
+    expect(await screen.findByText('Viewed just now')).toBeVisible()
+    expect(screen.getByRole('status')).toHaveTextContent('1–3 of 3 jobs · 1 viewed')
+    const headings = () => screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent)
+
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Filter by viewed status' }), 'Not viewed')
+    expect(headings()).toEqual(['Frontend Engineer', 'Staff Engineer'])
+    const posting = screen.getByRole('link', { name: 'Open posting for Frontend Engineer at Example' })
+    posting.addEventListener('click', (event) => event.preventDefault())
+    await user.click(posting)
+    expect(markJobScanViewed).toHaveBeenCalledWith('https://example.invalid/a')
+    await waitFor(() => expect(headings()).toEqual(['Staff Engineer']))
+
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Filter by viewed status' }), 'Viewed')
+    expect(headings()).toEqual(['Frontend Engineer', 'Backend Developer'])
+    expect(screen.getByRole('status')).toHaveTextContent('1–2 of 2 matching jobs (3 in tab) · 2 viewed')
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Filter by company' }), 'Example')
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Filter by location' }), 'Remote')
+    await user.type(screen.getByRole('textbox', { name: 'Search jobs' }), 'staff')
+    await user.click(screen.getByRole('button', { name: 'Clear filters' }))
+    expect(screen.getByRole('combobox', { name: 'Filter by viewed status' })).toHaveValue('all')
+    expect(headings()).toHaveLength(3)
   })
 })

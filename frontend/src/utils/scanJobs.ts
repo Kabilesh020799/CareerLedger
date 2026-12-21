@@ -12,15 +12,28 @@ export const scanSortLabels: Record<ScanSortOrder, string> = {
   role: 'Role A–Z',
 }
 
+export const scanViewedFilters = ['all', 'unviewed', 'viewed'] as const
+export type ScanViewedFilter = (typeof scanViewedFilters)[number]
+
+export const scanViewedFilterLabels: Record<ScanViewedFilter, string> = {
+  all: 'All jobs',
+  unviewed: 'Not viewed',
+  viewed: 'Viewed',
+}
+
 /** How a tab's job list is narrowed and ordered. Empty filters match every job. */
 export type ScanJobView = {
   search: string
   company: string
   location: string
+  viewed: ScanViewedFilter
   sort: ScanSortOrder
 }
 
-export const defaultScanJobView: ScanJobView = { search: '', company: '', location: '', sort: 'sheet' }
+export const defaultScanJobView: ScanJobView = { search: '', company: '', location: '', viewed: 'all', sort: 'sheet' }
+
+/** Whether a job's posting has been opened; jobs without a link never have. */
+export type IsScanJobViewed = (job: ScanJob) => boolean
 
 const collator = new Intl.Collator(undefined, { sensitivity: 'base', numeric: true })
 
@@ -42,14 +55,15 @@ export function scanFilterOptions(jobs: ScanJob[], field: 'company' | 'location'
 
 /**
  * Applies the search text (role, company or location, case-insensitive), the
- * exact company and location filters, and the sort order. Undated or unscored
- * jobs sort last by date or fit, and ties keep sheet order.
+ * exact company and location filters, the viewed filter, and the sort order.
+ * Undated or unscored jobs sort last by date or fit, and ties keep sheet order.
  */
-export function viewScanJobs(jobs: ScanJob[], view: ScanJobView) {
+export function viewScanJobs(jobs: ScanJob[], view: ScanJobView, isViewed: IsScanJobViewed = () => false) {
   const terms = view.search.trim().toLowerCase().split(/\s+/).filter(Boolean)
   const matches = jobs.filter((job) => {
     if (view.company && job.company !== view.company) return false
     if (view.location && job.location !== view.location) return false
+    if (view.viewed !== 'all' && isViewed(job) !== (view.viewed === 'viewed')) return false
     const haystack = [job.role, job.company, job.location ?? ''].join(' ').toLowerCase()
     return terms.every((term) => haystack.includes(term))
   })

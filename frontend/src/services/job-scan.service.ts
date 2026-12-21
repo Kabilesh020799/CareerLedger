@@ -23,3 +23,24 @@ export async function getScanTabs(signal: AbortSignal) {
   const response = await api.get<{ tabs: ScanTab[] }>('/job-scan', { signal })
   return response.data.tabs
 }
+
+/** When the signed-in user last opened a Job Scan posting, keyed by its link. */
+export type JobScanView = {
+  url: string
+  viewedAt: string
+}
+
+export async function getJobScanViews(signal: AbortSignal) {
+  const response = await api.get<{ views: JobScanView[] }>('/job-scan/views', { signal })
+  return response.data.views
+}
+
+/** Marks a posting as viewed now. Opening it again refreshes the time. */
+export async function markJobScanViewed(url: string) {
+  const response = await api.put<JobScanView>('/job-scan/views', { url })
+  return response.data
+}
+
+export async function markJobScanUnviewed(url: string) {
+  await api.delete('/job-scan/views', { data: { url } })
+}

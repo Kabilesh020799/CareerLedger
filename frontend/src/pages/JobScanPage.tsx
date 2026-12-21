@@ -1,16 +1,19 @@
-import { Alert, Badge, Button, Flex, Heading, Input, Link, NativeSelect, Stack, Tabs, Text } from '@chakra-ui/react'
-import { useMemo, useState } from 'react'
+import { Alert, Badge, Button, Flex, Input, NativeSelect, Stack, Tabs, Text } from '@chakra-ui/react'
+import { useCallback, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
+import { ScanJobRow } from '../components/job-scan/ScanJobRow'
 import { PageHeader } from '../components/ui/PageHeader'
 import { LoadingSkeleton, Surface } from '../components/ui/LoadingSkeleton'
+import { useScanJobViewState, type ScanJobViewState } from '../hooks/useScanJobViews'
 import { isScanDisconnected, useScanTabs } from '../hooks/useScanTabs'
-import type { ScanTab } from '../services/job-scan.service'
-import { defaultScanJobView, hasFitScores, scanFilterOptions, scanSortLabels, scanSortOrders, viewScanJobs, type ScanJobView, type ScanSortOrder } from '../utils/scanJobs'
+import type { ScanJob, ScanTab } from '../services/job-scan.service'
+import { defaultScanJobView, hasFitScores, scanFilterOptions, scanSortLabels, scanSortOrders, scanViewedFilterLabels, scanViewedFilters, viewScanJobs, type ScanJobView, type ScanSortOrder, type ScanViewedFilter } from '../utils/scanJobs'
 
 const jobsPerPage = 25
 
 export function JobScanPage() {
   const scan = useScanTabs()
+  const views = useScanJobViewState()
   const [searchParams] = useSearchParams()
   const [selectedTab, setSelectedTab] = useState(() => searchParams.get('tab') ?? undefined)
   const tabs = scan.data ?? []
@@ -45,7 +48,7 @@ export function JobScanPage() {
           </Tabs.List>
           {tabs.map((tab) => (
             <Tabs.Content key={tab.id} value={String(tab.id)} pt="4">
-              <TabJobs tab={tab} />
+              <TabJobs tab={tab} views={views} />
             </Tabs.Content>
           ))}
         </Tabs.Root>
@@ -55,15 +58,17 @@ export function JobScanPage() {
 }
 
 /** Searchable, filterable, paged job list for one spreadsheet tab; its settings restart when the tab is reopened. */
-function TabJobs({ tab }: { tab: ScanTab }) {
+function TabJobs({ tab, views }: { tab: ScanTab; views: ScanJobViewState }) {
   const [page, setPage] = useState(1)
   const [view, setView] = useState<ScanJobView>(defaultScanJobView)
   const companies = useMemo(() => scanFilterOptions(tab.jobs, 'company'), [tab.jobs])
   const locations = useMemo(() => scanFilterOptions(tab.jobs, 'location'), [tab.jobs])
   const scored = useMemo(() => hasFitScores(tab.jobs), [tab.jobs])
   const sortOrders = scored ? scanSortOrders : scanSortOrders.filter((order) => order !== 'fit')
-  const jobs = useMemo(() => viewScanJobs(tab.jobs, view), [tab.jobs, view])
-  const narrowed = Boolean(view.search.trim() || view.company || view.location)
+  const isViewed = useCallback((job: ScanJob) => views.viewedAt(job.sourceUrl) !== null, [views])
+  const jobs = useMemo(() => viewScanJobs(tab.jobs, view, isViewed), [tab.jobs, view, isViewed])
+  const viewedCount = useMemo(() => tab.jobs.filter(isViewed).length, [tab.jobs, isViewed])
+  const narrowed = Boolean(view.search.trim() || view.company || view.location || view.viewed !== 'all')
   const pages = Math.max(1, Math.ceil(jobs.length / jobsPerPage))
   const currentPage = Math.min(page, pages)
   const start = (currentPage - 1) * jobsPerPage
@@ -94,6 +99,12 @@ function TabJobs({ tab }: { tab: ScanTab }) {
           <NativeSelect.Indicator />
         </NativeSelect.Root>
         <NativeSelect.Root flex="1 1 11rem">
+          <NativeSelect.Field aria-label="Filter by viewed status" value={view.viewed} onChange={(event) => update({ viewed: event.target.value as ScanViewedFilter })}>
+            {scanViewedFilters.map((filter) => <option key={filter} value={filter}>{scanViewedFilterLabels[filter]}</option>)}
+          </NativeSelect.Field>
+          <NativeSelect.Indicator />
+        </NativeSelect.Root>
+        <NativeSelect.Root flex="1 1 11rem">
           <NativeSelect.Field aria-label="Sort jobs" value={view.sort} onChange={(event) => update({ sort: event.target.value as ScanSortOrder })}>
             {sortOrders.map((order) => <option key={order} value={order}>{scanSortLabels[order]}</option>)}
           </NativeSelect.Field>
@@ -103,30 +114,28 @@ function TabJobs({ tab }: { tab: ScanTab }) {
       {jobs.length === 0 ? (
         <Flex align="center" justify="space-between" gap="3" wrap="wrap">
           <Text role="status">No jobs in {tab.title} match your search and filters.</Text>
-          <Button variant="outline" size="sm" onClick={() => update({ search: '', company: '', location: '' })}>Clear filters</Button>
+          <Button variant="outline" size="sm" onClick={() => update({ search: '', company: '', location: '', viewed: 'all' })}>Clear filters</Button>
         </Flex>
       ) : (
         <>
           <Surface>
             <Stack as="ul" gap="0" listStyleType="none" m="0" p="0" aria-label={`${tab.title} jobs`}>
               {jobs.slice(start, start + jobsPerPage).map((job) => (
-                <Flex as="li" key={job.row} align={{ base: 'start', sm: 'center' }} direction={{ base: 'column', sm: 'row' }}
-                  gap="3" justify="space-between" px="4" py="3" borderBottomWidth="1px" borderColor="border" _last={{ borderBottomWidth: '0' }}>
-                  <Stack gap="1" minW="0">
-                    <Flex align="center" gap="2" wrap="wrap">
-                      <Heading as="h2" size="md">{job.role}</Heading>
-                      {job.fitScore !== null && <FitScore score={job.fitScore} />}
-                    </Flex>
-                    <Text color="fg.muted">{[job.company, job.location, job.dateFound].filter(Boolean).join(' · ')}</Text>
-                  </Stack>
-                  {job.sourceUrl && <Link href={job.sourceUrl} target="_blank" rel="noopener noreferrer" color="brand.fg" flexShrink="0" aria-label={`Open posting for ${job.role} at ${job.company}`}>Open posting</Link>}
-                </Flex>
+                <ScanJobRow
+                  key={job.row}
+                  job={job}
+                  views={views}
+                  headingAs="h2"
+                  headingSize="md"
+                  meta={<Text as="span">{[job.company, job.location, job.dateFound].filter(Boolean).join(' · ')}</Text>}
+                />
               ))}
             </Stack>
           </Surface>
           <Flex align="center" justify="space-between" gap="3" wrap="wrap">
             <Text role="status" color="fg.muted" fontSize="sm">
               {start + 1}–{Math.min(start + jobsPerPage, jobs.length)} of {jobs.length} {narrowed ? `matching jobs (${tab.jobs.length} in tab)` : 'jobs'}
+              <Text as="span">{` · ${viewedCount} viewed`}</Text>
             </Text>
             {pages > 1 && <Flex gap="2">
               <Button variant="outline" size="sm" disabled={currentPage === 1} onClick={() => setPage(currentPage - 1)}>Previous page</Button>
@@ -137,10 +146,4 @@ function TabJobs({ tab }: { tab: ScanTab }) {
       )}
     </Stack>
   )
-}
-
-/** Fit score badge, colored by how strong the match is. */
-function FitScore({ score }: { score: number }) {
-  const palette = score >= 4 ? 'green' : score >= 3 ? 'yellow' : 'gray'
-  return <Badge colorPalette={palette} variant="subtle" aria-label={`Fit score ${score} out of 5`}>Fit {score}/5</Badge>
 }

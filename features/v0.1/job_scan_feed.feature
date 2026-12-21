@@ -83,6 +83,36 @@ Feature: Browse scanned job postings
     When my account is not connected to Job Scan
     Then the dashboard does not show the jobs found today
 
+  Scenario: Know which scanned jobs I have already opened
+    Given the connected spreadsheet lists jobs with posting links
+    When I open a job's posting from Job Scan or from the jobs found today on the dashboard
+    Then that job is marked as viewed in both places, with when I last opened it
+    And jobs I have not opened stay highlighted as not viewed
+    And the job keeps its place in the list
+    When the server restarts or I sign in again later
+    Then the jobs I opened are still marked as viewed
+    And another account's viewed jobs are never shown to me
+
+  Scenario: Correct a job's viewed mark
+    Given I opened a job's posting by mistake
+    When I mark the job as not viewed
+    Then it is highlighted as not viewed again
+    When I mark a job as viewed without opening its posting
+    Then it is shown as viewed
+    When my change cannot be saved
+    Then the job returns to how it was and I see that the change was not saved
+
+  Scenario: Focus on the jobs I have not opened yet
+    Given I have opened some of the jobs found today
+    When I open the dashboard
+    Then I see how many of today's jobs I have viewed out of those with posting links
+    When I hide viewed jobs
+    Then I see only today's jobs I have not opened
+    When I have opened all of them
+    Then I see that every job has been viewed and can show the viewed jobs again
+    When I filter a Job Scan tab by viewed or not viewed jobs
+    Then I see only the matching jobs, and clearing the filters shows every job again
+
   Scenario: Keep the spreadsheet private
     Given I am signed in to an account without access to the configured spreadsheet
     When I request the job list

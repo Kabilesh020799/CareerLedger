@@ -27,6 +27,7 @@ User
 ├── NotificationPreference
 ├── PushSubscription
 ├── ResumeVersion ── Application
+├── JobScanView
 └── GmailConnection
     └── GmailMessage
         └── GmailUpdateReview
@@ -54,6 +55,7 @@ ResumeObjectDeletion
 - `NotificationPreference`: one user-owned choice of email and browser-push reminder channels.
 - `PushSubscription`: user-owned browser push endpoint and encryption keys. A user can register multiple browsers.
 - `ReminderDelivery`: successful per-reminder, per-channel delivery marker used to prevent repeat notifications.
+- `JobScanView`: a Job Scan posting the user has opened, with the normalized posting `url`, its SHA-256 `urlHash`, and `viewedAt` (the last open). `(userId, urlHash)` is unique, so each posting has one mark per user; the hash keeps long links within index limits. Marks are keyed by link rather than spreadsheet row so they survive row moves. Unmarking deletes the record. Marks are not included in data exports.
 
 Deleting a user cascades through owned records. Deleting an application cascades through its events, reminders, and attachment; linked Gmail reviews retain their review record with the application link cleared where configured.
 

@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { AxiosError, AxiosHeaders } from 'axios'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { getScanTabs, type ScanJob } from '../../services/job-scan.service'
+import { getJobScanViews, getScanTabs, markJobScanUnviewed, markJobScanViewed, type ScanJob } from '../../services/job-scan.service'
 import { localDay } from '../../utils/scanJobs'
 import { AppProvider } from '../ui/AppProvider'
 import { TodaysScannedJobs } from './TodaysScannedJobs'
@@ -12,7 +12,12 @@ import { TodaysScannedJobs } from './TodaysScannedJobs'
 vi.mock('../../hooks/useSession', () => ({
   useSession: () => ({ data: { user: { id: 'owner' } } }),
 }))
-vi.mock('../../services/job-scan.service', () => ({ getScanTabs: vi.fn() }))
+vi.mock('../../services/job-scan.service', () => ({
+  getScanTabs: vi.fn(),
+  getJobScanViews: vi.fn(),
+  markJobScanViewed: vi.fn(),
+  markJobScanUnviewed: vi.fn(),
+}))
 
 const today = localDay(new Date())
 const yesterday = localDay(new Date(Date.now() - 86_400_000))
@@ -37,7 +42,24 @@ function httpError(status: number) {
   return new AxiosError('failed', String(status), { headers }, undefined, { status, statusText: '', data: {}, headers, config: { headers } })
 }
 
-beforeEach(() => vi.mocked(getScanTabs).mockReset())
+
+/** In-memory stand-in for the viewed-jobs API, so refetches return saved changes. */
+const savedViews = new Map<string, string>()
+function resetViewStore() {
+  savedViews.clear()
+  vi.mocked(getJobScanViews).mockImplementation(async () => [...savedViews].map(([url, viewedAt]) => ({ url, viewedAt })))
+  vi.mocked(markJobScanViewed).mockImplementation(async (url) => {
+    const viewedAt = new Date().toISOString()
+    savedViews.set(url, viewedAt)
+    return { url, viewedAt }
+  })
+  vi.mocked(markJobScanUnviewed).mockImplementation(async (url) => { savedViews.delete(url) })
+}
+
+beforeEach(() => {
+  vi.mocked(getScanTabs).mockReset()
+  resetViewStore()
+})
 afterEach(cleanup)
 
 describe('TodaysScannedJobs', () => {
@@ -123,5 +145,75 @@ describe('TodaysScannedJobs', () => {
 
     expect(screen.getByRole('heading', { name: 'Jobs found today' })).toBeInTheDocument()
     await waitFor(() => expect(screen.queryByRole('heading', { name: 'Jobs found today' })).not.toBeInTheDocument())
+  })
+
+  it('marks a job viewed when its posting is opened and lets users undo it', async () => {
+    const user = userEvent.setup()
+    vi.mocked(getScanTabs).mockResolvedValue([{ id: 1, title: 'Ontario', jobs: [
+      job(2, 'Platform Engineer', { company: 'Acme', sourceUrl: 'https://example.invalid/a' }),
+      job(3, 'Data Analyst', { company: 'Beta', sourceUrl: 'https://example.invalid/b' }),
+      job(4, 'No Link Role', { company: 'Gamma' }),
+    ] }])
+    renderPanel()
+
+    const list = await screen.findByRole('list', { name: 'Jobs found today' })
+    const [platform] = within(list).getAllByRole('listitem')
+    expect(within(platform).getByText('Not viewed yet')).toBeInTheDocument()
+    expect(screen.getByText('0 of 2 viewed')).toBeVisible()
+    expect(screen.queryByRole('button', { name: /No Link Role/ })).not.toBeInTheDocument()
+
+    const posting = screen.getByRole('link', { name: 'Open posting for Platform Engineer at Acme' })
+    posting.addEventListener('click', (event) => event.preventDefault())
+    await user.click(posting)
+    expect(markJobScanViewed).toHaveBeenCalledWith('https://example.invalid/a')
+    expect(await within(platform).findByText('Viewed just now')).toBeVisible()
+    expect(within(platform).queryByText('Not viewed yet')).not.toBeInTheDocument()
+    expect(within(platform).getByRole('link', { name: 'Open posting for Platform Engineer at Acme' })).toHaveTextContent('Open again')
+    expect(screen.getByText('1 of 2 viewed')).toBeVisible()
+
+    await user.click(within(platform).getByRole('button', { name: 'Mark Platform Engineer at Acme as not viewed' }))
+    expect(markJobScanUnviewed).toHaveBeenCalledWith('https://example.invalid/a')
+    expect(await within(platform).findByText('Not viewed yet')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Mark Data Analyst at Beta as viewed' }))
+    expect(markJobScanViewed).toHaveBeenCalledWith('https://example.invalid/b')
+    expect(await screen.findByText('1 of 2 viewed')).toBeVisible()
+  })
+
+  it('shows saved viewed jobs and can hide them until everything is viewed', async () => {
+    const user = userEvent.setup()
+    savedViews.set('https://example.invalid/a', new Date(Date.now() - 2 * 3_600_000).toISOString())
+    vi.mocked(getScanTabs).mockResolvedValue([{ id: 1, title: 'Ontario', jobs: [
+      job(2, 'Platform Engineer', { sourceUrl: 'https://example.invalid/a' }),
+      job(3, 'Data Analyst', { sourceUrl: 'https://example.invalid/b' }),
+    ] }])
+    renderPanel()
+
+    expect(await screen.findByText(/^Viewed 2 hr/)).toBeVisible()
+    expect(screen.getByText('1 of 2 viewed')).toBeVisible()
+    await user.click(screen.getByRole('checkbox', { name: 'Hide viewed' }))
+    const list = screen.getByRole('list', { name: 'Jobs found today' })
+    expect(within(list).getAllByRole('heading').map((heading) => heading.textContent)).toEqual(['Data Analyst'])
+
+    const posting = screen.getByRole('link', { name: 'Open posting for Data Analyst at Example' })
+    posting.addEventListener('click', (event) => event.preventDefault())
+    await user.click(posting)
+    expect(await screen.findByText("You've viewed every job here")).toBeVisible()
+    expect(screen.getByText('All 2 viewed')).toBeVisible()
+    await user.click(screen.getByRole('button', { name: 'Show viewed jobs' }))
+    expect(within(screen.getByRole('list', { name: 'Jobs found today' })).getAllByRole('heading')).toHaveLength(2)
+    expect(screen.getByRole('checkbox', { name: 'Hide viewed' })).not.toBeChecked()
+  })
+
+  it('restores the previous state and explains when a viewed change cannot be saved', async () => {
+    const user = userEvent.setup()
+    vi.mocked(markJobScanViewed).mockRejectedValue(httpError(500))
+    vi.mocked(getScanTabs).mockResolvedValue([{ id: 1, title: 'Ontario', jobs: [job(2, 'Platform Engineer', { sourceUrl: 'https://example.invalid/a' })] }])
+    renderPanel()
+
+    await user.click(await screen.findByRole('button', { name: 'Mark Platform Engineer at Example as viewed' }))
+    expect(await screen.findByText('Could not mark the job as viewed')).toBeVisible()
+    expect(screen.getByRole('button', { name: 'Mark Platform Engineer at Example as viewed' })).toBeVisible()
+    expect(screen.getByText('0 of 1 viewed')).toBeVisible()
   })
 })

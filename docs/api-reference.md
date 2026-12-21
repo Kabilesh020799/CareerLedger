@@ -259,6 +259,18 @@ Columns are matched by header name, ignoring case: `Date Found` or `Date Added` 
 
 The endpoint returns `401` without a session, `404` if the feed is unconfigured or unavailable to the account, and `502` if Google cannot return the spreadsheet.
 
+### Viewed postings
+
+Viewed marks are stored in PostgreSQL per signed-in user and keyed by posting link, not by spreadsheet row, so they survive rows being reordered or edited.
+
+| Method and path | Purpose |
+| --- | --- |
+| `GET /api/job-scan/views` | List `{ views: [{ url, viewedAt }] }`, most recently opened first (up to 5,000) |
+| `PUT /api/job-scan/views` | Body `{ url }`. Mark a posting viewed now, or refresh its time if it was already viewed; returns `{ url, viewedAt }` |
+| `DELETE /api/job-scan/views` | Body `{ url }`. Clear a posting's mark; returns `204`, also when it was not marked |
+
+`url` must be an HTTP or HTTPS link of at most 2,048 characters without embedded credentials. It is normalized the same way as `sourceUrl` in the feed, so pass `sourceUrl` unchanged. Invalid bodies, including extra fields, return `400`; requests without a session return `401`. These endpoints work for any signed-in account and only ever read or change that account's marks. The list response is private and cannot be cached.
+
 ## LinkedIn Jobs
 
 `GET /api/linkedin-jobs` searches LinkedIn postings through SearchApi. Each request uses one search from the configured plan.

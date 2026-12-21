@@ -41,6 +41,24 @@ describe('viewScanJobs', () => {
   })
 })
 
+describe('viewScanJobs viewed filter', () => {
+  const viewed = (job: ScanJob) => job.row === 2 || job.row === 4
+
+  it('keeps every job by default and narrows to viewed or not viewed jobs', () => {
+    expect(rows(viewScanJobs(jobs, defaultScanJobView, viewed))).toEqual([2, 3, 4, 5])
+    expect(rows(viewScanJobs(jobs, { ...defaultScanJobView, viewed: 'viewed' }, viewed))).toEqual([2, 4])
+    expect(rows(viewScanJobs(jobs, { ...defaultScanJobView, viewed: 'unviewed' }, viewed))).toEqual([3, 5])
+  })
+
+  it('combines with the other filters and sort order', () => {
+    expect(rows(viewScanJobs(jobs, { ...defaultScanJobView, viewed: 'viewed', sort: 'fit', location: 'Toronto, ON' }, viewed))).toEqual([4, 2])
+  })
+
+  it('treats every job as not viewed without viewed data', () => {
+    expect(rows(viewScanJobs(jobs, { ...defaultScanJobView, viewed: 'viewed' }))).toEqual([])
+  })
+})
+
 describe('scanFilterOptions', () => {
   it('lists distinct non-empty values alphabetically', () => {
     expect(scanFilterOptions(jobs, 'company')).toEqual(['airbnb', 'Intuit', 'Shopify'])
