@@ -23,7 +23,7 @@ const today = localDay(new Date())
 const yesterday = localDay(new Date(Date.now() - 86_400_000))
 
 function job(row: number, role: string, overrides: Partial<ScanJob> = {}): ScanJob {
-  return { row, role, company: 'Example', location: 'Remote', dateFound: today, sourceUrl: null, fitScore: null, ...overrides }
+  return { row, role, company: 'Example', location: 'Remote', dateFound: today, postedOn: null, postedOnApproximate: false, sourceUrl: null, fitScore: null, ...overrides }
 }
 
 function renderPanel() {
@@ -63,6 +63,22 @@ beforeEach(() => {
 afterEach(cleanup)
 
 describe('TodaysScannedJobs', () => {
+  it('shows when a job was posted only where the spreadsheet states it', async () => {
+    vi.mocked(getScanTabs).mockResolvedValue([{ id: 1, title: 'Ontario', jobs: [
+      job(2, 'Dated Role', { postedOn: '2026-12-21' }),
+      job(3, 'Undated Role'),
+      job(4, 'Estimated Role', { postedOn: '2026-12-19', postedOnApproximate: true }),
+    ] }])
+
+    renderPanel()
+    const dated = (await screen.findByRole('heading', { name: 'Dated Role' })).closest('li')!
+    expect(within(dated).getByText(/Posted 2026-12-21/)).toBeInTheDocument()
+    const estimated = screen.getByRole('heading', { name: 'Estimated Role' }).closest('li')!
+    expect(within(estimated).getByText('Posted about 2026-12-19')).toBeVisible()
+    const undated = screen.getByRole('heading', { name: 'Undated Role' }).closest('li')!
+    expect(within(undated).queryByText(/Posted/)).not.toBeInTheDocument()
+  })
+
   it("lists only today's jobs from every tab, latest first, with posting links", async () => {
     vi.mocked(getScanTabs).mockResolvedValue([
       { id: 1, title: 'Ontario', jobs: [

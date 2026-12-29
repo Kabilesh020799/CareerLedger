@@ -3,10 +3,10 @@ import type { ScanJob } from '../services/job-scan.service'
 import { defaultScanJobView, hasFitScores, localDay, scanFilterOptions, scanJobDay, scanJobsFoundOn, viewScanJobs } from './scanJobs'
 
 const jobs: ScanJob[] = [
-  { row: 2, role: 'Frontend Engineer', company: 'Shopify', location: 'Toronto, ON', dateFound: '2026-12-01', sourceUrl: null, fitScore: 3.5 },
-  { row: 3, role: 'Backend Developer', company: 'airbnb', location: 'Remote', dateFound: null, sourceUrl: null, fitScore: null },
-  { row: 4, role: 'Staff Engineer', company: 'Intuit', location: 'Toronto, ON', dateFound: '2026-12-05', sourceUrl: null, fitScore: 4.8 },
-  { row: 5, role: 'Data Engineer', company: 'Shopify', location: null, dateFound: '2026-11-20', sourceUrl: null, fitScore: 2 },
+  { row: 2, role: 'Frontend Engineer', company: 'Shopify', location: 'Toronto, ON', dateFound: '2026-12-01', postedOn: null, postedOnApproximate: false, sourceUrl: null, fitScore: 3.5 },
+  { row: 3, role: 'Backend Developer', company: 'airbnb', location: 'Remote', dateFound: null, postedOn: null, postedOnApproximate: false, sourceUrl: null, fitScore: null },
+  { row: 4, role: 'Staff Engineer', company: 'Intuit', location: 'Toronto, ON', dateFound: '2026-12-05', postedOn: null, postedOnApproximate: false, sourceUrl: null, fitScore: 4.8 },
+  { row: 5, role: 'Data Engineer', company: 'Shopify', location: null, dateFound: '2026-11-20', postedOn: null, postedOnApproximate: false, sourceUrl: null, fitScore: 2 },
 ]
 const rows = (result: ScanJob[]) => result.map((job) => job.row)
 
@@ -90,14 +90,14 @@ describe('scanJobsFoundOn', () => {
   const today = new Date(2026, 11, 20, 8, 30)
   const tabs = [
     { id: 1, title: 'Ontario', jobs: [
-      { row: 2, role: 'Old Role', company: 'A', location: null, dateFound: '2026-12-19', sourceUrl: null, fitScore: 5 },
-      { row: 3, role: 'Unscored Today', company: 'B', location: null, dateFound: '2026-12-20', sourceUrl: null, fitScore: null },
-      { row: 4, role: 'Good Fit Today', company: 'C', location: null, dateFound: '12/20/2026', sourceUrl: null, fitScore: 3 },
+      { row: 2, role: 'Old Role', company: 'A', location: null, dateFound: '2026-12-19', postedOn: null, postedOnApproximate: false, sourceUrl: null, fitScore: 5 },
+      { row: 3, role: 'Unscored Today', company: 'B', location: null, dateFound: '2026-12-20', postedOn: null, postedOnApproximate: false, sourceUrl: null, fitScore: null },
+      { row: 4, role: 'Good Fit Today', company: 'C', location: null, dateFound: '12/20/2026', postedOn: null, postedOnApproximate: false, sourceUrl: null, fitScore: 3 },
     ] },
     { id: 2, title: 'India', jobs: [
-      { row: 2, role: 'Best Fit Today', company: 'D', location: null, dateFound: '2026-12-20', sourceUrl: null, fitScore: 4.5 },
-      { row: 3, role: 'Undated', company: 'E', location: null, dateFound: null, sourceUrl: null, fitScore: 4.9 },
-      { row: 4, role: 'Second Unscored', company: 'F', location: null, dateFound: 'Dec 20, 2026', sourceUrl: null, fitScore: null },
+      { row: 2, role: 'Best Fit Today', company: 'D', location: null, dateFound: '2026-12-20', postedOn: null, postedOnApproximate: false, sourceUrl: null, fitScore: 4.5 },
+      { row: 3, role: 'Undated', company: 'E', location: null, dateFound: null, postedOn: null, postedOnApproximate: false, sourceUrl: null, fitScore: 4.9 },
+      { row: 4, role: 'Second Unscored', company: 'F', location: null, dateFound: 'Dec 20, 2026', postedOn: null, postedOnApproximate: false, sourceUrl: null, fitScore: null },
     ] },
   ]
 
@@ -109,9 +109,9 @@ describe('scanJobsFoundOn', () => {
 
   it('puts later times of day first when the sheet records them', () => {
     const timed = [{ id: 1, title: 'Ontario', jobs: [
-      { row: 2, role: 'Afternoon', company: 'A', location: null, dateFound: '2026-12-20 15:45', sourceUrl: null, fitScore: null },
-      { row: 3, role: 'Morning', company: 'B', location: null, dateFound: '2026-12-20T09:10', sourceUrl: null, fitScore: null },
-      { row: 4, role: 'No Time', company: 'C', location: null, dateFound: '2026-12-20', sourceUrl: null, fitScore: null },
+      { row: 2, role: 'Afternoon', company: 'A', location: null, dateFound: '2026-12-20 15:45', postedOn: null, postedOnApproximate: false, sourceUrl: null, fitScore: null },
+      { row: 3, role: 'Morning', company: 'B', location: null, dateFound: '2026-12-20T09:10', postedOn: null, postedOnApproximate: false, sourceUrl: null, fitScore: null },
+      { row: 4, role: 'No Time', company: 'C', location: null, dateFound: '2026-12-20', postedOn: null, postedOnApproximate: false, sourceUrl: null, fitScore: null },
     ] }]
     expect(scanJobsFoundOn(timed, today).map((job) => job.role)).toEqual(['Afternoon', 'Morning', 'No Time'])
   })

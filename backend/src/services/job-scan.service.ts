@@ -1,6 +1,7 @@
 import type { JWT } from "google-auth-library";
 import { z } from "zod";
 import { createSheetsClient, googleSheetsConfig, sheetsReadOnlyScope, spreadsheetUrl } from "./google-sheets-auth";
+import { findPostedDate, parsePostedDate } from "./job-posted-date";
 
 /** Header names accepted for each job field, compared case-insensitively. */
 const columnAliases = {
@@ -9,6 +10,8 @@ const columnAliases = {
   role: ["role"],
   location: ["location", "location & mode"],
   sourceUrl: ["source url"],
+  postedOn: ["date posted", "posted date", "posting date", "posted on", "posted"],
+  description: ["job description"],
 } as const;
 type JobField = keyof typeof columnAliases | "fitScore";
 /** Matches "Fit Score", "Fit Score (1–5)" and similar headers. */
@@ -45,6 +48,10 @@ export type ScanJob = {
   company: string;
   role: string;
   dateFound: string | null;
+  /** Day the posting went live (`YYYY-MM-DD`), when the row states one. */
+  postedOn: string | null;
+  /** Whether `postedOn` was worked out from wording such as "2 days ago". */
+  postedOnApproximate: boolean;
   location: string | null;
   sourceUrl: string | null;
   /** Fit score from 0 to 5 when the tab has a Fit Score column and the row has a number. */
@@ -99,11 +106,16 @@ export function parseScanTabs(payload: unknown): ScanTab[] {
       const role = text(at(values, "role"));
       if (!company || !role) return [];
       const link = at(values, "sourceUrl");
+      const dateFound = text(at(values, "dateFound")) || null;
+      const posted = parsePostedDate(text(at(values, "postedOn")), dateFound)
+        ?? findPostedDate(text(at(values, "description")), dateFound);
       return [{
         row: index + 2,
         company,
         role,
-        dateFound: text(at(values, "dateFound")) || null,
+        dateFound,
+        postedOn: posted?.day ?? null,
+        postedOnApproximate: posted?.approximate ?? false,
         location: text(at(values, "location")) || null,
         sourceUrl: sourceUrl(link?.hyperlink?.trim() || text(link)),
         fitScore: fitScore(text(at(values, "fitScore"))),

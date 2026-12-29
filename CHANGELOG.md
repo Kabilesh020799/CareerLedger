@@ -13,6 +13,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Browse live job postings from a connected Google Sheets spreadsheet in CareerLedger, with automatic updates while Job Scan is open. Each spreadsheet tab that lists jobs gets its own tab in Job Scan, and chart or dashboard tabs are skipped.
 - Search Job Scan by role, company, or location, filter by company or location, and sort by date, highest fit, company, or role within the open tab.
 - Show each job's fit score in Job Scan wherever the spreadsheet has a Fit Score column.
+- Show posting dates from the spreadsheet or job description in Job Scan and the dashboard’s **Jobs found today** list. Dates based on wording such as “2 days ago” are marked as approximate.
 - Show the jobs Job Scan found today on the dashboard, latest first, with an All tab and one tab per spreadsheet tab, each with its count of jobs found today, posting links, and a shortcut to that tab in Job Scan.
 - Mark Job Scan postings as viewed when you open them from Job Scan or the dashboard, with when you last opened each one, and keep the marks in your account across restarts and devices. Mark jobs viewed or not viewed yourself, hide viewed jobs and see your progress through today's jobs on the dashboard, and filter Job Scan tabs by viewed status.
 - Copy each application you add into its own tab of your Job Scan spreadsheet, once the tab name is configured and the spreadsheet is shared for editing, with a command to copy the applications you already have.

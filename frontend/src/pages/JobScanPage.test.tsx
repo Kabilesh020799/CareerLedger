@@ -19,7 +19,7 @@ vi.mock('../services/job-scan.service', () => ({
 }))
 
 function job(row: number, role: string, overrides: Partial<ScanJob> = {}): ScanJob {
-  return { row, role, company: 'Example', location: 'Remote', dateFound: '2026-12-01', sourceUrl: 'https://example.invalid/post', fitScore: null, ...overrides }
+  return { row, role, company: 'Example', location: 'Remote', dateFound: '2026-12-01', postedOn: null, postedOnApproximate: false, sourceUrl: 'https://example.invalid/post', fitScore: null, ...overrides }
 }
 
 function renderPage(path = '/job-scan') {
@@ -74,7 +74,7 @@ describe('JobScanPage', () => {
     renderPage()
 
     expect(await screen.findByRole('heading', { name: 'Engineer 1' })).toBeVisible()
-    expect(screen.getAllByText('Example · Remote · 2026-12-01')).toHaveLength(25)
+    expect(screen.getAllByText('Example · Remote · Found 2026-12-01')).toHaveLength(25)
     expect(screen.getByRole('link', { name: 'Open posting for Engineer 1 at Example' })).toHaveAttribute('href', 'https://example.invalid/post')
     expect(screen.queryByRole('heading', { name: 'Engineer 26' })).not.toBeInTheDocument()
 

@@ -48,7 +48,7 @@ describe("GET /api/job-scan", () => {
     googleRequest.mockResolvedValueOnce({ data: { sheets: [
       tab(7, "Ontario", [
         trackerHeaders,
-        ["2026-11-29", "Developer", "Example", "Toronto (Hybrid)", "$100k", { text: "View Listing", link: "https://example.invalid/ontario" }, "", "4.3"],
+        ["2026-11-29", "Developer", "Example", "Toronto (Hybrid)", "$100k", { text: "View Listing", link: "https://example.invalid/ontario" }, "Build tools. Location: Toronto (posted Nov 27, 2026).", "4.3"],
         ["2026-11-29", "Unscored", "Example", "", "", "", "", ""],
         ["2026-11-29", "Out of range", "Example", "", "", "", "", "9"],
       ]),
@@ -70,13 +70,13 @@ describe("GET /api/job-scan", () => {
     expect(response.headers["cache-control"]).toBe("private, no-store");
     expect(response.body.tabs).toEqual([
       { id: 7, title: "Ontario", jobs: [
-        { row: 2, dateFound: "2026-11-29", company: "Example", role: "Developer", location: "Toronto (Hybrid)", sourceUrl: "https://example.invalid/ontario", fitScore: 4.3 },
-        { row: 3, dateFound: "2026-11-29", company: "Example", role: "Unscored", location: null, sourceUrl: null, fitScore: null },
-        { row: 4, dateFound: "2026-11-29", company: "Example", role: "Out of range", location: null, sourceUrl: null, fitScore: null },
+        { row: 2, dateFound: "2026-11-29", postedOn: "2026-11-27", postedOnApproximate: false, company: "Example", role: "Developer", location: "Toronto (Hybrid)", sourceUrl: "https://example.invalid/ontario", fitScore: 4.3 },
+        { row: 3, dateFound: "2026-11-29", postedOn: null, postedOnApproximate: false, company: "Example", role: "Unscored", location: null, sourceUrl: null, fitScore: null },
+        { row: 4, dateFound: "2026-11-29", postedOn: null, postedOnApproximate: false, company: "Example", role: "Out of range", location: null, sourceUrl: null, fitScore: null },
       ] },
       { id: 11, title: "Scan Feed", jobs: [
-        { row: 2, dateFound: "2026-12-01", company: "Example", role: "Software Engineer", location: "Remote", sourceUrl: "https://example.invalid/post", fitScore: null },
-        { row: 4, dateFound: null, company: "Example", role: "Staff Engineer", location: null, sourceUrl: null, fitScore: null },
+        { row: 2, dateFound: "2026-12-01", postedOn: null, postedOnApproximate: false, company: "Example", role: "Software Engineer", location: "Remote", sourceUrl: "https://example.invalid/post", fitScore: null },
+        { row: 4, dateFound: null, postedOn: null, postedOnApproximate: false, company: "Example", role: "Staff Engineer", location: null, sourceUrl: null, fitScore: null },
       ] },
     ]);
     expect(googleRequest).toHaveBeenCalledWith(expect.objectContaining({

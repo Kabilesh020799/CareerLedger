@@ -1,5 +1,5 @@
 import { Badge, Box, Flex, Heading, IconButton, Link, Stack, Text, VisuallyHidden, type HeadingProps } from '@chakra-ui/react'
-import { CircleCheck, ExternalLink, Eye, EyeOff } from 'lucide-react'
+import { CalendarDays, CircleCheck, ExternalLink, Eye, EyeOff } from 'lucide-react'
 import type { MouseEvent, ReactNode } from 'react'
 import type { ScanJobViewState } from '../../hooks/useScanJobViews'
 import type { ScanJob } from '../../services/job-scan.service'
@@ -19,7 +19,8 @@ type ScanJobRowProps = {
  * postings carry a dot and a bold title; opened ones are muted and say when
  * they were last opened. Opening the posting link marks it viewed, and the eye
  * button marks it viewed or not viewed by hand. Jobs without a posting link
- * cannot be opened, so they have no viewed state.
+ * cannot be opened, so they have no viewed state. The posting date follows the
+ * details when the spreadsheet states one.
  */
 export function ScanJobRow({ job, meta, views, headingAs, headingSize }: ScanJobRowProps) {
   const url = job.sourceUrl
@@ -68,6 +69,7 @@ export function ScanJobRow({ job, meta, views, headingAs, headingSize }: ScanJob
           </Flex>
           <Flex align="center" color="fg.muted" fontSize="sm" gap="2" wrap="wrap">
             {meta}
+            {job.postedOn && <PostedOn day={job.postedOn} approximate={job.postedOnApproximate} />}
             {viewed && <ViewedStatus viewedAt={viewedAt} />}
             {url && !viewed && <VisuallyHidden>Not viewed yet</VisuallyHidden>}
           </Flex>
@@ -88,6 +90,15 @@ export function ScanJobRow({ job, meta, views, headingAs, headingSize }: ScanJob
           </IconButton>
         </Flex>
       )}
+    </Flex>
+  )
+}
+
+function PostedOn({ day, approximate }: { day: string; approximate: boolean }) {
+  return (
+    <Flex as="span" align="center" gap="1">
+      <CalendarDays size={14} aria-hidden />
+      <Text as="span">Posted {approximate ? 'about ' : ''}{day}</Text>
     </Flex>
   )
 }

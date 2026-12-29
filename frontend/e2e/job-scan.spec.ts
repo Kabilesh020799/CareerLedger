@@ -12,6 +12,8 @@ test('opens Job Scan from navigation, switches spreadsheet tabs, narrows the lis
         company: 'Example Company',
         role,
         dateFound: '2026-12-01',
+        postedOn: '2026-11-28',
+        postedOnApproximate: false,
         location: 'Remote',
         sourceUrl: 'https://example.invalid/post',
         fitScore: 4.6,
@@ -20,6 +22,8 @@ test('opens Job Scan from navigation, switches spreadsheet tabs, narrows the lis
         company: 'Other Company',
         role: 'Data Analyst',
         dateFound: '2026-12-03',
+        postedOn: '2026-12-01',
+        postedOnApproximate: true,
         location: 'Toronto, ON',
         sourceUrl: null,
         fitScore: null,
@@ -29,6 +33,8 @@ test('opens Job Scan from navigation, switches spreadsheet tabs, narrows the lis
         company: 'Founders Inc',
         role: 'Founding Engineer',
         dateFound: '2026-11-29',
+        postedOn: null,
+        postedOnApproximate: false,
         location: 'Hyderabad',
         sourceUrl: 'https://example.invalid/founding',
         fitScore: null,
@@ -57,12 +63,15 @@ test('opens Job Scan from navigation, switches spreadsheet tabs, narrows the lis
   await expect(page.getByText('No jobs in Ontario Software Engineer match your search and filters.')).toBeVisible()
   await page.getByRole('button', { name: 'Clear filters' }).click()
   await expect(headings).toHaveCount(2)
-  await expect(page.getByText('Example Company · Remote · 2026-12-01')).toBeVisible()
+  await expect(page.getByText('Example Company · Remote · Found 2026-12-01')).toBeVisible()
+  await expect(page.getByRole('listitem').filter({ hasText: 'Platform Engineer' })).toContainText('Posted 2026-11-28')
+  await expect(page.getByRole('listitem').filter({ hasText: 'Data Analyst' })).toContainText('Posted about 2026-12-01')
   await expect(page.getByRole('link', { name: 'Open posting for Platform Engineer at Example Company' })).toHaveAttribute('href', 'https://example.invalid/post')
   await expect(page.getByRole('heading', { name: 'Founding Engineer' })).toHaveCount(0)
 
   await page.getByRole('tab', { name: 'India Founding Engineer, 1 job' }).click()
   await expect(page.getByRole('heading', { name: 'Founding Engineer' })).toBeVisible()
+  await expect(page.getByRole('listitem').filter({ hasText: 'Founding Engineer' })).not.toContainText('Posted')
   await expect(page.getByRole('combobox', { name: 'Sort jobs' }).getByRole('option', { name: 'Highest fit first' })).toHaveCount(0)
   await expect(page.getByRole('link', { name: 'Open posting for Founding Engineer at Founders Inc' })).toHaveAttribute('href', 'https://example.invalid/founding')
   await expect(page.getByRole('heading', { name: 'Platform Engineer' })).toHaveCount(0)
@@ -93,16 +102,18 @@ test("shows the jobs Job Scan found today on the dashboard and opens their tab",
   await signInAsDemoUser(page)
   await page.clock.setFixedTime(new Date('2026-12-20T10:00:00'))
   const scanJob = (row: number, role: string, dateFound: string, fitScore: number | null = null) => ({
-    row, role, company: `${role} Co`, dateFound, location: 'Remote', sourceUrl: `https://example.invalid/${row}`, fitScore,
+    row, role, company: `${role} Co`, dateFound, postedOn: null, postedOnApproximate: false, location: 'Remote', sourceUrl: `https://example.invalid/${row}`, fitScore,
   })
   await page.route('**/api/job-scan', (route) => route.fulfill({
     json: { tabs: [
       { id: 1, title: 'Ontario Software Engineer', jobs: [
-        scanJob(2, 'Platform Engineer', '2026-12-20', 3.5),
+        { ...scanJob(2, 'Platform Engineer', '2026-12-20', 3.5), postedOn: '2026-12-18' },
         scanJob(3, 'Yesterday Analyst', '2026-12-19', 5),
         scanJob(4, 'Newest Engineer', '2026-12-20'),
       ] },
-      { id: 2, title: 'India Founding Engineer', jobs: [scanJob(2, 'Founding Engineer', '12/20/2026', 4.8)] },
+      { id: 2, title: 'India Founding Engineer', jobs: [
+        { ...scanJob(2, 'Founding Engineer', '12/20/2026', 4.8), postedOn: '2026-12-17', postedOnApproximate: true },
+      ] },
     ] },
   }))
 
@@ -110,12 +121,16 @@ test("shows the jobs Job Scan found today on the dashboard and opens their tab",
   const panel = page.getByRole('region', { name: 'Jobs found today' })
   await expect(panel.getByLabel('3 jobs found today')).toBeVisible()
   await expect(panel.getByRole('list', { name: 'Jobs found today' }).getByRole('heading')).toHaveText(['Newest Engineer', 'Platform Engineer', 'Founding Engineer'])
+  const rows = panel.getByRole('listitem')
+  await expect(rows.filter({ hasText: 'Platform Engineer' }).getByText('Posted 2026-12-18')).toBeVisible()
+  await expect(rows.filter({ hasText: 'Newest Engineer' })).not.toContainText('Posted')
   await expect(panel.getByText('Yesterday Analyst')).toHaveCount(0)
   await expect(panel.getByRole('link', { name: 'Open posting for Platform Engineer at Platform Engineer Co' })).toHaveAttribute('href', 'https://example.invalid/2')
 
   await expect(panel.getByRole('tab', { name: 'Ontario Software Engineer, 2 jobs today' })).toBeVisible()
   await panel.getByRole('tab', { name: 'India Founding Engineer, 1 job today' }).click()
   await expect(panel.getByRole('list', { name: 'Jobs found today' }).getByRole('heading')).toHaveText(['Founding Engineer'])
+  await expect(panel.getByText('Posted about 2026-12-17')).toBeVisible()
   await panel.getByRole('link', { name: 'Open Job Scan' }).click()
   await expect(page).toHaveURL(/\/job-scan\?tab=2$/)
   await expect(page.getByRole('tab', { name: 'India Founding Engineer, 1 job' })).toHaveAttribute('aria-selected', 'true')
@@ -138,8 +153,8 @@ test('remembers which scanned jobs were opened across reloads on the dashboard a
   await page.route('**/example.invalid/**', (route) => route.fulfill({ body: 'Posting' }))
   await page.route('**/api/job-scan', (route) => route.fulfill({
     json: { tabs: [{ id: 1, title: 'Ontario Software Engineer', jobs: [
-      { row: 2, role: 'Platform Engineer', company: 'Acme', dateFound: '2026-12-20', location: 'Remote', sourceUrl: link('platform'), fitScore: 4.5 },
-      { row: 3, role: 'Data Analyst', company: 'Beta', dateFound: '2026-12-20', location: 'Toronto, ON', sourceUrl: link('analyst'), fitScore: null },
+      { row: 2, role: 'Platform Engineer', company: 'Acme', dateFound: '2026-12-20', postedOn: '2026-12-18', postedOnApproximate: false, location: 'Remote', sourceUrl: link('platform'), fitScore: 4.5 },
+      { row: 3, role: 'Data Analyst', company: 'Beta', dateFound: '2026-12-20', postedOn: null, postedOnApproximate: false, location: 'Toronto, ON', sourceUrl: link('analyst'), fitScore: null },
     ] }] },
   }))
 

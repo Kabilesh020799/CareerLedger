@@ -127,7 +127,7 @@ function TabJobs({ tab, views }: { tab: ScanTab; views: ScanJobViewState }) {
                   views={views}
                   headingAs="h2"
                   headingSize="md"
-                  meta={<Text as="span">{[job.company, job.location, job.dateFound].filter(Boolean).join(' · ')}</Text>}
+                  meta={<Text as="span">{[job.company, job.location, job.dateFound && `Found ${job.dateFound}`].filter(Boolean).join(' · ')}</Text>}
                 />
               ))}
             </Stack>

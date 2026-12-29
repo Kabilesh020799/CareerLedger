@@ -23,6 +23,13 @@ Feature: Browse scanned job postings
     Then each job shows its role, company, location, and date
     And each job's posting link opens the linked address
 
+  Scenario: See when a job was posted where the spreadsheet states it
+    Given some rows state when the job was posted, in a posting date column or in the job description
+    When I view those jobs in Job Scan or in the jobs found today on the dashboard
+    Then each of them shows the date it was posted, separately from the date it was found
+    And a date worked out from wording such as "2 days ago" is shown as approximate
+    And jobs without a posting date show none
+
   Scenario: See fit scores where the spreadsheet has them
     Given a tab has a Fit Score column with scores for some jobs
     When I open that tab in Job Scan
@@ -67,6 +74,7 @@ Feature: Browse scanned job postings
     Then I see how many jobs were found today and only those jobs
     And the most recently found jobs are listed first
     And each job shows its role, company, location, spreadsheet tab, and a link to its posting
+    And available posting dates remain visible in both All and individual spreadsheet tabs
     And I see an All tab and one tab for each spreadsheet tab, each with its number of jobs found today
     When I choose one spreadsheet tab
     Then I see only today's jobs from that tab

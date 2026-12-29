@@ -45,12 +45,14 @@ export const openApiDocument: OpenAPIV3.Document = {
     schemas: {
       ScanJob: {
         type: "object",
-        required: ["row", "company", "role", "dateFound", "location", "sourceUrl", "fitScore"],
+        required: ["row", "company", "role", "dateFound", "postedOn", "postedOnApproximate", "location", "sourceUrl", "fitScore"],
         properties: {
           row: { type: "integer", minimum: 2, description: "Original row number within its spreadsheet tab." },
           company: { type: "string" },
           role: { type: "string" },
           dateFound: { type: "string", nullable: true },
+          postedOn: { type: "string", format: "date", nullable: true, description: "Day the posting went live, from a posting date column or the job description." },
+          postedOnApproximate: { type: "boolean", description: "Whether postedOn was worked out from a relative age such as \"2 days ago\"." },
           location: { type: "string", nullable: true },
           sourceUrl: { type: "string", format: "uri", nullable: true },
           fitScore: { type: "number", minimum: 0, maximum: 5, nullable: true, description: "Score from the tab's Fit Score column, when present." },
